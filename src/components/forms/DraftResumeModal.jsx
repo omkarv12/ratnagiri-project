@@ -1,4 +1,5 @@
 import React from "react";
+import { createPortal } from "react-dom";
 
 function timeAgo(ts) {
     const mins = Math.floor((Date.now() - ts) / 60000);
@@ -28,6 +29,10 @@ function draftProgress(data) {
  * Fixed-position dialog offering to continue or discard a saved draft.
  * Pass `draft` as null/undefined to render nothing.
  *
+ * Rendered through a portal into document.body with a very high z-index so
+ * that Leaflet maps (z-index up to 1000) and any parent stacking context
+ * can never cover it.
+ *
  * - formLabel: e.g. "Homestay Registration" — used in the heading.
  * - nameField: key in draft.data to show as a friendly identifier (e.g. "homestay_name").
  * - note: optional extra line, e.g. to warn that photos aren't restorable.
@@ -38,8 +43,12 @@ export default function DraftResumeModal({ draft, formLabel, nameField, note, on
     const pct = draftProgress(draft.data);
     const name = nameField && draft.data?.[nameField];
 
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4">
+    return createPortal(
+        <div
+            className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 px-4"
+            role="dialog"
+            aria-modal="true"
+        >
             <div className="w-full max-w-sm rounded-lg bg-white p-5 shadow-xl">
 
                 <div className="flex items-start gap-3">
@@ -94,6 +103,7 @@ export default function DraftResumeModal({ draft, formLabel, nameField, note, on
                 </p>
 
             </div>
-        </div>
+        </div>,
+        document.body
     );
 }
