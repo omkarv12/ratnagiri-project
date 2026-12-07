@@ -5,7 +5,6 @@ import DraftResumeModal from "./DraftResumeModal";
 import RatnagiriLocationFields from "../RatnagiriLocationFields";
 import { useFormDraft } from "../../hooks/useFormDraft";
 
-const MIN_PHOTO_SIZE = 500 * 1024;
 const MAX_PHOTO_SIZE = 3 * 1024 * 1024; // 3 MB
 const MAX_GALLERY_PHOTOS = 6;
 const DRAFT_KEY = "ratnagiri_homestay_form_draft";
@@ -255,12 +254,6 @@ export default function HomestayForm({ onSuccess }) {
         const file = e.target.files[0];
         if (!file) return;
 
-        if (file.size < MIN_PHOTO_SIZE) {
-            alert(`This photo is smaller than 500 KB and was skipped: ${file.name}`);
-            e.target.value = "";
-            return;
-        }
-
         if (file.size > MAX_PHOTO_SIZE) {
             alert(`This photo is larger than 3 MB and was skipped: ${file.name}`);
             e.target.value = "";
@@ -288,16 +281,7 @@ export default function HomestayForm({ onSuccess }) {
             return;
         }
 
-        const tooSmall = files.filter((file) => file.size < MIN_PHOTO_SIZE);
         const tooLarge = files.filter((file) => file.size > MAX_PHOTO_SIZE);
-
-        if (tooSmall.length > 0) {
-            alert(
-                `These photos are smaller than 500 KB and were skipped: ${tooSmall
-                    .map((f) => f.name)
-                    .join(", ")}`
-            );
-        }
 
         if (tooLarge.length > 0) {
             alert(
@@ -307,9 +291,7 @@ export default function HomestayForm({ onSuccess }) {
             );
         }
 
-        const validFiles = files.filter(
-            (file) => file.size >= MIN_PHOTO_SIZE && file.size <= MAX_PHOTO_SIZE
-        );
+        const validFiles = files.filter((file) => file.size <= MAX_PHOTO_SIZE);
 
         if (validFiles.length > 0 && formError) setFormError("");
 
@@ -411,11 +393,6 @@ export default function HomestayForm({ onSuccess }) {
 
         if (selectedPhotos.length === 0) {
             flashError("Please add at least one homestay photo before submitting.");
-            return;
-        }
-
-        if (!formData.suggestions_improvements.trim()) {
-            flashError("Please share your feedback or query before submitting.");
             return;
         }
 
@@ -922,6 +899,7 @@ export default function HomestayForm({ onSuccess }) {
                             "Power Backup",
                             "Parking",
                             "Hot Water",
+                            "None",
                         ].map((facility) => (
                             <label key={facility} className={chipLabelCls}>
                                 <input
@@ -929,13 +907,26 @@ export default function HomestayForm({ onSuccess }) {
                                     value={facility}
                                     checked={formData.facilities_services?.includes(facility) || false}
                                     onChange={(e) => {
-                                        const updated = e.target.checked
-                                            ? [...(formData.facilities_services || []), facility]
-                                            : (formData.facilities_services || []).filter((item) => item !== facility);
+                                        const checked = e.target.checked;
 
-                                        setFormData({
-                                            ...formData,
-                                            facilities_services: updated,
+                                        if (formError) setFormError("");
+
+                                        setFormData((prev) => {
+                                            const current = prev.facilities_services || [];
+                                            let updated;
+
+                                            if (facility === "None") {
+                                                // "None" is exclusive: it clears every other facility.
+                                                updated = checked ? ["None"] : [];
+                                            } else {
+                                                // Picking any real facility un-ticks "None".
+                                                const withoutNone = current.filter((item) => item !== "None");
+                                                updated = checked
+                                                    ? [...withoutNone, facility]
+                                                    : withoutNone.filter((item) => item !== facility);
+                                            }
+
+                                            return { ...prev, facilities_services: updated };
                                         });
                                     }}
                                 />
@@ -1129,7 +1120,7 @@ export default function HomestayForm({ onSuccess }) {
 
             <PhotoSlot
                 id="header-photo-upload-input"
-                label="Header Photo (500 KB – 3 MB)"
+                label="Header Photo (max 3 MB)"
                 helperText="Your homestay's main cover photo — shown first on your listing card and at the top of your profile."
                 file={headerPhoto}
                 preview={headerPhotoPreview}
@@ -1138,7 +1129,7 @@ export default function HomestayForm({ onSuccess }) {
             />
 
             <div>
-                <label className={labelCls}>Homestay Photos (up to {MAX_GALLERY_PHOTOS}, 500 KB – 3 MB each)<Required /></label>
+                <label className={labelCls}>Homestay Photos (up to {MAX_GALLERY_PHOTOS}, max 3 MB each)<Required /></label>
                 <p className={helpCls}>Additional photos of rooms, surroundings, and amenities — shown in your listing's photo gallery below the header photo.</p>
 
                 <div className="flex flex-wrap items-center gap-3 mt-2">
@@ -1211,7 +1202,7 @@ export default function HomestayForm({ onSuccess }) {
 
             <div>
                 <label className={labelCls}>
-                    Feedback<Required />
+                    Feedback<Optional />
                     <InternalTag />
                 </label>
                 <textarea
@@ -1221,7 +1212,6 @@ export default function HomestayForm({ onSuccess }) {
                     rows="3"
                     className={inputCls}
                     placeholder="Your feedback, or any query regarding registration or approval"
-                    required
                 />
             </div>
 
