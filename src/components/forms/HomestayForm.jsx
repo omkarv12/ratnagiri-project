@@ -6,6 +6,7 @@ import RatnagiriLocationFields from "../RatnagiriLocationFields";
 import { useFormDraft } from "../../hooks/useFormDraft";
 
 const MIN_PHOTO_SIZE = 500 * 1024;
+const MAX_PHOTO_SIZE = 3 * 1024 * 1024; // 3 MB
 const MAX_GALLERY_PHOTOS = 6;
 const DRAFT_KEY = "ratnagiri_homestay_form_draft";
 
@@ -29,12 +30,14 @@ const chipGroupCls = "flex flex-wrap gap-x-5 gap-y-2";
 
 // Fields required to move past each step. Checkbox-group fields (arrays) and
 // the map's latitude/longitude are validated separately — see isEmptyValue / goNext.
+//
+// Optional (not listed): email, nearby_attractions, local_experiences,
+// activity_details_doc, social_media_link.
 const REQUIRED_BY_STEP = {
     1: [
         "homestay_name",
         "owner_name",
         "phone_number",
-        "email",
         "situated_in",
         "village_name",
         "taluka_name",
@@ -59,11 +62,8 @@ const REQUIRED_BY_STEP = {
     3: [
         "vegetarian_meals",
         "non_vegetarian_meals",
-        "nearby_attractions",
         "guidance_available",
         "guides_available",
-        "local_experiences",
-        "activity_details_doc",
     ],
 };
 
@@ -90,6 +90,10 @@ function StepProgress({ step, totalSteps, labels }) {
 
 function Required() {
     return <span className="text-red-600 font-semibold animate-pulse"> *</span>;
+}
+
+function Optional() {
+    return <span className="text-slate-400 font-normal"> (optional)</span>;
 }
 
 function InternalTag() {
@@ -257,6 +261,12 @@ export default function HomestayForm({ onSuccess }) {
             return;
         }
 
+        if (file.size > MAX_PHOTO_SIZE) {
+            alert(`This photo is larger than 3 MB and was skipped: ${file.name}`);
+            e.target.value = "";
+            return;
+        }
+
         if (formError) setFormError("");
 
         setHeaderPhoto(file);
@@ -279,6 +289,7 @@ export default function HomestayForm({ onSuccess }) {
         }
 
         const tooSmall = files.filter((file) => file.size < MIN_PHOTO_SIZE);
+        const tooLarge = files.filter((file) => file.size > MAX_PHOTO_SIZE);
 
         if (tooSmall.length > 0) {
             alert(
@@ -288,7 +299,17 @@ export default function HomestayForm({ onSuccess }) {
             );
         }
 
-        const validFiles = files.filter((file) => file.size >= MIN_PHOTO_SIZE);
+        if (tooLarge.length > 0) {
+            alert(
+                `These photos are larger than 3 MB and were skipped: ${tooLarge
+                    .map((f) => f.name)
+                    .join(", ")}`
+            );
+        }
+
+        const validFiles = files.filter(
+            (file) => file.size >= MIN_PHOTO_SIZE && file.size <= MAX_PHOTO_SIZE
+        );
 
         if (validFiles.length > 0 && formError) setFormError("");
 
@@ -394,7 +415,7 @@ export default function HomestayForm({ onSuccess }) {
         }
 
         if (!formData.suggestions_improvements.trim()) {
-            flashError("Please share a note or query before submitting.");
+            flashError("Please share your feedback or query before submitting.");
             return;
         }
 
@@ -625,7 +646,7 @@ export default function HomestayForm({ onSuccess }) {
                 </div>
 
                 <div>
-                    <label className={labelCls}>Email Address<Required /></label>
+                    <label className={labelCls}>Email Address<Optional /></label>
                     <input
                         type="email"
                         name="email"
@@ -633,9 +654,8 @@ export default function HomestayForm({ onSuccess }) {
                         onChange={handleChange}
                         className={inputCls}
                         placeholder="e.g. ramesh.patil@example.com"
-                        required
                     />
-                    <p className={helpCls}>We'll use this to send updates about your registration.</p>
+                    <p className={helpCls}>If you have an email, we'll use it to send updates about your registration.</p>
                 </div>
 
                 <Full>
@@ -872,7 +892,6 @@ export default function HomestayForm({ onSuccess }) {
                         required
                     >
                         <option value="">Select</option>
-                        <option value="Deluxe">Deluxe</option>
                         <option value="AC">AC</option>
                         <option value="Non-AC">Non-AC</option>
                     </select>
@@ -886,7 +905,7 @@ export default function HomestayForm({ onSuccess }) {
                         value={formData.price_range}
                         onChange={handleChange}
                         className={inputCls}
-                        placeholder="e.g. Deluxe: ₹3500/night, AC: ₹2500/night, Non-AC: ₹1800/night"
+                        placeholder="e.g. AC: ₹2500/night, Non-AC: ₹1800/night"
                         required
                     />
                     <p className={helpCls}>Clear pricing helps tourists budget and prevents disputes at check-in.</p>
@@ -1018,7 +1037,7 @@ export default function HomestayForm({ onSuccess }) {
                 </div>
 
                 <Full>
-                    <label className={labelCls}>Major tourist attractions / places nearby<Required /></label>
+                    <label className={labelCls}>Major tourist attractions / places nearby<Optional /></label>
                     <textarea
                         name="nearby_attractions"
                         value={formData.nearby_attractions}
@@ -1026,7 +1045,6 @@ export default function HomestayForm({ onSuccess }) {
                         rows={3}
                         placeholder="e.g. Murud Beach, Keshavraj Temple, Suvarnadurg Fort"
                         className={inputCls}
-                        required
                     />
                 </Full>
 
@@ -1061,13 +1079,12 @@ export default function HomestayForm({ onSuccess }) {
                 </div>
 
                 <div>
-                    <label className={labelCls}>Local Experiences Offered to Tourists<Required /></label>
+                    <label className={labelCls}>Local Experiences Offered to Tourists<Optional /></label>
                     <select
                         name="local_experiences"
                         value={formData.local_experiences}
                         onChange={handleChange}
                         className={inputCls}
-                        required
                     >
                         <option value="">Select</option>
                         <option value="Traditional Food">Traditional Food</option>
@@ -1079,7 +1096,7 @@ export default function HomestayForm({ onSuccess }) {
                 </div>
 
                 <Full>
-                    <label className={labelCls}>Activity Details (Description, Conducted By & Photos)<Required /></label>
+                    <label className={labelCls}>Activity Details (Description, Conducted By & Photos)<Optional /></label>
                     <input
                         type="url"
                         name="activity_details_doc"
@@ -1087,8 +1104,8 @@ export default function HomestayForm({ onSuccess }) {
                         onChange={handleChange}
                         placeholder="https://docs.google.com/document/d/xxxxxxxxxxxxxxxxxxxxxxxx/edit"
                         className={inputCls}
-                        required
                     />
+                    <p className={helpCls}>Attach a document link (e.g. Google Docs) describing your activities. This is shown on the website to tourists.</p>
                 </Full>
 
             </div>
@@ -1103,7 +1120,7 @@ export default function HomestayForm({ onSuccess }) {
             <div>
                 <h2 className={sectionHeadingCls}>Section 4 : Photos & Feedback</h2>
                 <p className={sectionSubCls}>
-                    Photos help tourists choose your homestay with confidence, and your note goes
+                    Photos help tourists choose your homestay with confidence, and your feedback goes
                     directly to the tourism department.
                 </p>
             </div>
@@ -1112,7 +1129,7 @@ export default function HomestayForm({ onSuccess }) {
 
             <PhotoSlot
                 id="header-photo-upload-input"
-                label="Header Photo (min 500 KB)"
+                label="Header Photo (500 KB – 3 MB)"
                 helperText="Your homestay's main cover photo — shown first on your listing card and at the top of your profile."
                 file={headerPhoto}
                 preview={headerPhotoPreview}
@@ -1121,7 +1138,7 @@ export default function HomestayForm({ onSuccess }) {
             />
 
             <div>
-                <label className={labelCls}>Homestay Photos (up to {MAX_GALLERY_PHOTOS}, min 500 KB each)<Required /></label>
+                <label className={labelCls}>Homestay Photos (up to {MAX_GALLERY_PHOTOS}, 500 KB – 3 MB each)<Required /></label>
                 <p className={helpCls}>Additional photos of rooms, surroundings, and amenities — shown in your listing's photo gallery below the header photo.</p>
 
                 <div className="flex flex-wrap items-center gap-3 mt-2">
@@ -1181,21 +1198,20 @@ export default function HomestayForm({ onSuccess }) {
             </div>
 
             <div>
-                <label className={labelCls}>Homestay's own booking website (if any)<Required /></label>
+                <label className={labelCls}>Homestay's own booking website<Optional /></label>
                 <input
                     type="text"
                     name="social_media_link"
                     value={formData.social_media_link}
                     onChange={handleChange}
-                    placeholder="Paste link or type 'No'"
+                    placeholder="Paste link, or leave blank if you don't have one"
                     className={inputCls}
-                    required
                 />
             </div>
 
             <div>
                 <label className={labelCls}>
-                    Suggestions / Query<Required />
+                    Feedback<Required />
                     <InternalTag />
                 </label>
                 <textarea
@@ -1204,7 +1220,7 @@ export default function HomestayForm({ onSuccess }) {
                     onChange={handleChange}
                     rows="3"
                     className={inputCls}
-                    placeholder="Query regarding Registration or Approval"
+                    placeholder="Your feedback, or any query regarding registration or approval"
                     required
                 />
             </div>
