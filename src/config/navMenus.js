@@ -1,56 +1,12 @@
 // src/config/navMenus.js
 
 /* ------------------------------------------------------------------ */
-/*  Helpers for the Explore mega menu (kept, but not in the nav)       */
-/* ------------------------------------------------------------------ */
-
-const slug = (s) =>
-  s
-    .toLowerCase()
-    .replace(/&/g, "and")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
-
-const exploreCategory = (key, label, places) => ({
-  label,
-  route: `/explore/${key}`,
-  children: [
-    ...places.map((p) => ({ label: p, route: `/explore/${key}/${slug(p)}` })),
-    { label: `View all ${label}`, route: `/explore/${key}` },
-  ],
-});
-
-export const EXPLORE_MENU = {
-  label: "Explore",
-  route: "/about/geography/places",
-  children: [
-    exploreCategory("nature", "Nature", [
-      "Ganpatipule Beach", "Aare-Ware Beach", "Bhatye Beach", "Guhagar Beach",
-      "Kelshi Beach", "Anjarle Beach", "Murud-Karde Beach", "Marleshwar Waterfall",
-    ]),
-    exploreCategory("heritage", "Heritage", [
-      "Ratnadurg Fort", "Jaigad Fort", "Purnagad Fort", "Suvarnadurg Fort",
-      "Thibaw Palace", "Lokmanya Tilak Birthplace", "Patit Pavan Mandir", "Konkan Petroglyphs",
-    ]),
-    exploreCategory("wildlife", "Wildlife", [
-      "Velas Turtle Conservation", "Anjarle Turtle Nesting", "Kelshi Turtle Nesting",
-      "Karde Dolphin Safari", "Creek Birdwatching", "Mangrove Safari",
-    ]),
-    exploreCategory("spirituality", "Spirituality", [
-      "Ganpatipule Ganesh Temple", "Marleshwar Temple", "Velneshwar Temple",
-      "Parshuram Temple", "Dashabhuja Ganesh Temple", "Ratnadurg Bhagwati Temple",
-      "Karneshwar Temple", "Pawas Swami Swaroopanand",
-    ]),
-  ],
-};
-
-/* ------------------------------------------------------------------ */
-/*  1. About Us  (sketch: About → Society, Economy, Governance)        */
+/*  1. About Us (sketch: About → Society, Economy, Governance)         */
 /* ------------------------------------------------------------------ */
 
 export const ABOUT_US_MENU = {
   label: "About Us",
-  route: "/about",
+  route: "/about", // placeholder: change when this page exists
   children: [
     { label: "About", route: "/about" },
     { label: "Society", route: "/society" },
@@ -60,7 +16,8 @@ export const ABOUT_US_MENU = {
 };
 
 /* ------------------------------------------------------------------ */
-/*  2. Plan Your Trip  (sketch: Plan your trip, Geography → ..., Stay) */
+/*  2. Plan Your Trip                                                  */
+/*     Plan Your Trip, Geography (flyout), Discover Your Stay          */
 /* ------------------------------------------------------------------ */
 
 export const GEOGRAPHY_MENU = {
@@ -86,21 +43,34 @@ export const PLAN_MENU = {
 };
 
 /* ------------------------------------------------------------------ */
-/*  3. Experiences  (sketch: Upcoming Events, Local Experience)        */
+/*  3. Experiences                                                     */
+/*     Local Experience opens a flyout: Society, Economy, Governance   */
 /* ------------------------------------------------------------------ */
+
+export const LOCAL_EXPERIENCE_MENU = {
+  label: "Local Experience",
+  route: "/experiences/local-experiences", // placeholder: change when this page exists
+  children: [
+    { label: "Society", route: "/society" },
+    { label: "Economy", route: "/economy" },
+    { label: "Good Governance", route: "/good-governance" },
+  ],
+};
 
 export const EXPERIENCES_MENU = {
   label: "Experiences",
   route: "/dashboard#experiences",
   children: [
     { label: "Upcoming Events", route: "/experiences/upcoming-events" },
-    // Placeholder route: change when the page exists.
-    { label: "Local Experience", route: "/experiences/local-experiences" },
+    LOCAL_EXPERIENCE_MENU,
   ],
 };
 
 /* ------------------------------------------------------------------ */
 /*  4. Stories (unchanged)                                             */
+/*     Read Stories  → /stories                                        */
+/*     Video Stories → the Videos block on the dashboard               */
+/*     Reels         → /stories/reels                                  */
 /* ------------------------------------------------------------------ */
 
 export const BLOGS_MENU = {
@@ -115,7 +85,7 @@ export const BLOGS_MENU = {
 
 /* ------------------------------------------------------------------ */
 /*  5. Resources: existing items + Tourist Guides, Travel Agents,      */
-/*     Travel Handbook (nothing else added)                            */
+/*     Travel Handbook                                                 */
 /* ------------------------------------------------------------------ */
 
 export const RESOURCES_MENU = {
@@ -127,18 +97,29 @@ export const RESOURCES_MENU = {
     { label: "Transport Facilities", route: "/resources/transport-facilities" },
     { label: "Do's / Don'ts", route: "/resources/dos-and-donts" },
     { label: "Tourist Guides", route: "/guides" },
-    // Placeholder routes: no pages yet.
+    // No Travel Agents / Travel Handbook pages yet: placeholder routes.
     { label: "Travel Agents", route: "/plan-your-trip/travel-agents" },
     { label: "Travel Handbook", route: "/plan-your-trip/travel-handbook" },
   ],
 };
 
-/* Kept so older imports don't break. Not in MENUS. */
+/* ------------------------------------------------------------------ */
+/*  Kept only so files that still import this don't break.             */
+/*  Not in MENUS below, so it doesn't show in the nav.                 */
+/* ------------------------------------------------------------------ */
+
 export const STORIES_MENU = BLOGS_MENU;
 
 /* ------------------------------------------------------------------ */
-/*  Header, sidebar, search and the Resources page all use this list.  */
-/*  (DashboardLayout adds "Home" first, as in your sketch.)            */
+/*  The header, sidebar, search and Resources page use this list,      */
+/*  in this order. (DashboardLayout adds "Home" first unless           */
+/*  NAV_ITEMS = MENUS.)                                                */
 /* ------------------------------------------------------------------ */
 
-export const MENUS = [ABOUT_US_MENU, PLAN_MENU, EXPERIENCES_MENU, BLOGS_MENU, RESOURCES_MENU];
+export const MENUS = [
+  ABOUT_US_MENU,
+  PLAN_MENU,
+  EXPERIENCES_MENU,
+  BLOGS_MENU,
+  RESOURCES_MENU,
+];
