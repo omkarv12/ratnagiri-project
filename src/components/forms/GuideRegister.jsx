@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import API_BASE_URL from "../../config";
 import { GUIDE_LANGUAGES } from "../../utils/guideLanguages";
 
-const MAX_PHOTO_MB = 5;
+const MAX_PHOTO_MB = 3;
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 const EMPTY = {
@@ -55,7 +55,7 @@ export default function GuideRegister() {
       return;
     }
     if (file.size > MAX_PHOTO_MB * 1024 * 1024) {
-      setError(`Photo must be smaller than ${MAX_PHOTO_MB} MB.`);
+      setError(`Photo must be ${MAX_PHOTO_MB} MB or smaller.`);
       e.target.value = "";
       return;
     }
@@ -300,19 +300,29 @@ export default function GuideRegister() {
                 No photo yet
               </div>
             )}
-            <div className="space-y-2">
+            <div className="flex flex-col items-start gap-2">
+              {/* Hidden native input: opened by the button below */}
               <input
                 ref={fileRef}
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 onChange={onPhoto}
-                className="block text-sm"
+                className="hidden"
               />
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                disabled={submitting}
+                className="px-4 py-2 bg-teal-700 text-white text-sm font-semibold rounded hover:bg-teal-800 disabled:opacity-60"
+              >
+                {photo ? "Change photo" : "Upload photo"}
+              </button>
               {photo && (
                 <button
                   type="button"
                   onClick={removePhoto}
-                  className="text-sm text-red-600 hover:underline"
+                  disabled={submitting}
+                  className="px-4 py-2 border border-red-300 text-red-600 text-sm font-semibold rounded hover:bg-red-50 disabled:opacity-60"
                 >
                   Remove photo
                 </button>
@@ -320,7 +330,7 @@ export default function GuideRegister() {
             </div>
           </div>
           <p className="text-xs text-gray-500 mt-1">
-            A clear, front-facing photo (JPG, PNG or WebP). Maximum {MAX_PHOTO_MB} MB.
+            A clear, front-facing photo (JPG, PNG or WebP). Up to {MAX_PHOTO_MB} MB.
           </p>
         </div>
 
