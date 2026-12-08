@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { X } from "lucide-react";
 import API_BASE_URL from "../config";
@@ -9,6 +9,9 @@ const MAROON = "#5b0a30";
 const inputCls =
   "w-full border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b0a30]";
 const labelCls = "block text-sm font-medium text-gray-700 mb-1";
+
+const MAX_PHOTO_MB = 3;
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 // today as YYYY-MM-DD in the visitor's own time zone (for the date picker's min)
 const todayStr = () => {
@@ -164,11 +167,16 @@ function RegisterModal({ onClose }) {
   const [f, setF] = useState({
     guide_name: "", phone_number: "", email: "", languages: [], destinations: "",
     base_village: "", taluka_name: "", district_name: "Ratnagiri",
-    experience_years: "", license_number: "", about: "", guide_photo: "",
+    experience_years: "", license_number: "", about: "",
   });
-  const [busy, setBusy] = useState(false);
+  const [photo, setPhoto] = useState(null);
+  const [preview, setPreview] = useState("");
+  const [stage, setStage] = useState(""); // "", "uploading", "saving"
   const [err, setErr] = useState("");
   const [done, setDone] = useState("");
+  const fileRef = useRef(null);
+
+  const busy = stage !== "";
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
   const toggleLang = (c) =>
     setF((p) => ({
@@ -176,19 +184,73 @@ function RegisterModal({ onClose }) {
       languages: p.languages.includes(c) ? p.languages.filter((x) => x !== c) : [...p.languages, c],
     }));
 
+  // Free the preview URL when it changes or the modal closes
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
+
+  const onPhoto = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      setErr("Photo must be a JPG, PNG or WebP image.");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > MAX_PHOTO_MB * 1024 * 1024) {
+      setErr(`Photo must be ${MAX_PHOTO_MB} MB or smaller.`);
+      e.target.value = "";
+      return;
+    }
+    setErr("");
+    setPhoto(file);
+    setPreview(URL.createObjectURL(file));
+    e.target.value = ""; // lets the same file be chosen again after removing it
+  };
+
+  const removePhoto = () => {
+    setPhoto(null);
+    setPreview("");
+    if (fileRef.current) fileRef.current.value = "";
+  };
+
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     if (!f.languages.length) return setErr("Select at least one language.");
-    setBusy(true); setErr("");
+    if (!photo) return setErr("Please upload a clear photo of yourself.");
+    setErr("");
+
     try {
+      // Step 1: upload the photo through the existing endpoint
+      setStage("uploading");
+      const fd = new FormData();
+      fd.append("photo", photo);
+      const up = await fetch(`${API_BASE_URL}/api/upload-photo`, { method: "POST", body: fd });
+      const upData = await up.json().catch(() => ({}));
+      if (!up.ok || !upData.url) {
+        throw new Error(upData.error || "Photo upload failed. Please try again.");
+      }
+
+      // Step 2: register the guide with the uploaded photo's URL
+      setStage("saving");
       const data = await postJson("/api/guides/register", {
         ...f,
+        languages: f.languages,
         experience_years: f.experience_years ? Number(f.experience_years) : 0,
+        guide_photo: upData.url,
       });
       setDone(data.message);
-    } catch (ex) { setErr(ex.message); }
-    setBusy(false);
+    } catch (ex) {
+      setErr(ex.message || "Something went wrong. Please try again.");
+    }
+    setStage("");
   };
+
+  const buttonText =
+    stage === "uploading" ? "Uploading photo..." : stage === "saving" ? "Submitting..." : "Submit registration";
 
   return (
     <Modal title="Register as a tour guide" onClose={onClose}>
@@ -236,22 +298,59 @@ function RegisterModal({ onClose }) {
             <input className={inputCls} value={f.district_name} onChange={set("district_name")} /></div>
           <div><label className={labelCls}>Guide licence number</label>
             <input className={inputCls} value={f.license_number} onChange={set("license_number")} placeholder="If you have one" /></div>
-          <div className="sm:col-span-2"><label className={labelCls}>Photo link *</label>
-            <input className={inputCls} type="url" value={f.guide_photo} onChange={set("guide_photo")}
-              placeholder="https://..." required />
-            <p className="mt-1 text-xs text-gray-500">Paste the link of a clear photo already hosted online. It must start with https://</p>
-            {f.guide_photo && (
-              <img src={f.guide_photo} alt="Preview" className="mt-2 h-24 w-20 object-cover"
-                onError={(e) => (e.currentTarget.style.display = "none")}
-                onLoad={(e) => (e.currentTarget.style.display = "block")} />
-            )}</div>
+
+          {/* Photo upload */}
+          <div className="sm:col-span-2">
+            <span className={labelCls}>Your photo *</span>
+            <div className="flex items-center gap-4">
+              {preview ? (
+                <img src={preview} alt="Preview" className="h-28 w-24 border object-cover" />
+              ) : (
+                <div className="flex h-28 w-24 items-center justify-center border-2 border-dashed border-gray-300 px-1 text-center text-xs text-gray-400">
+                  No photo yet
+                </div>
+              )}
+              <div className="flex flex-col items-start gap-2">
+                {/* The label is the button; the real file input inside it is visually hidden */}
+                <label
+                  className={`inline-block cursor-pointer px-4 py-2 text-sm font-semibold text-white ${
+                    busy ? "pointer-events-none opacity-60" : ""
+                  }`}
+                  style={{ background: MAROON }}
+                >
+                  {photo ? "Change photo" : "Upload photo"}
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={onPhoto}
+                    className="sr-only"
+                  />
+                </label>
+                {photo && (
+                  <button
+                    type="button"
+                    onClick={removePhoto}
+                    disabled={busy}
+                    className="border border-red-300 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60"
+                  >
+                    Remove photo
+                  </button>
+                )}
+              </div>
+            </div>
+            <p className="mt-1 text-xs text-gray-500">
+              A clear, front-facing photo (JPG, PNG or WebP). Up to {MAX_PHOTO_MB} MB.
+            </p>
+          </div>
+
           <div className="sm:col-span-2"><label className={labelCls}>About you</label>
             <textarea className={inputCls} rows={3} value={f.about} onChange={set("about")}
               placeholder="Tell tourists what makes your tours special." /></div>
           <div className="sm:col-span-2">
             <button disabled={busy} className="px-6 py-2.5 font-semibold tracking-wide text-white disabled:opacity-60"
               style={{ background: MAROON }}>
-              {busy ? "Submitting..." : "Submit registration"}
+              {buttonText}
             </button>
             <p className="mt-2 text-xs text-gray-500">Your profile is listed after the department approves it.</p>
           </div>
