@@ -1,22 +1,148 @@
-import React, { useState } from "react";
+import React, { useState } from 'react';
 import API_BASE_URL from "../../config";
 import LocationPicker from "./LocationPicker";
 import DraftResumeModal from "./DraftResumeModal";
+// CHANGED: GeoSelect (fetched the village list from the API) is replaced by the
+// local Ratnagiri District -> Taluka -> Village component. Adjust this path if
+// you saved RatnagiriLocationFields somewhere other than src/components/.
 import RatnagiriLocationFields from "../RatnagiriLocationFields";
 import { useFormDraft } from "../../hooks/useFormDraft";
 
 const MAX_PHOTO_SIZE = 3 * 1024 * 1024; // 3 MB
 const MAX_GALLERY_PHOTOS = 6;
-const DRAFT_KEY = "ratnagiri_homestay_form_draft";
+const DRAFT_KEY = "ratnagiri_location_form_draft";
 
 const STEP_LABELS = [
     "Basic Information",
-    "Booking & Facilities",
-    "Meals & Local Experience",
+    "Amenities & Accessibility",
+    "Tourism Info & Sustainability",
     "Photos & Feedback",
 ];
 
-// Shared, compact styling — matches LocationForm so both registration forms feel consistent.
+// Fields required to move past each step. Checkbox-group fields (arrays) and
+// the map's latitude/longitude are validated separately.
+//
+// Optional (not listed): email_address, nearest_landmark, nearest_bus_stand,
+// nearest_railway_station, peak_period, avg_time_spent, visitor_type,
+// site_activities, site_activity_details_doc, suggestions_improvements.
+//
+// Conditional (listed, but only enforced when REQUIRED_WHEN says so):
+// entry_fee_amount, crowd_level, job_type.
+const REQUIRED_BY_STEP = {
+    1: [
+        "user_type",
+        "location_name",
+        "phone_number",
+        "located_in",
+        "village_name",
+        "taluka_name",
+        "district_name",
+        "owned_by",
+        "managed_by",
+    ],
+    2: [
+        "amenities_available",
+        "road_condition",
+        "signboards_available",
+        "public_transport",
+        "parking_space",
+        "food_stalls",
+    ],
+    3: [
+        "attraction_type",
+        "entry_fee",
+        "entry_fee_amount",
+        "visiting_hours",
+        "seasonal_availability",
+        "is_crowded",
+        "crowd_level",
+        "formal_regulations",
+        "local_residents_involved",
+        "job_type",
+    ],
+};
+
+// A field listed above is only enforced when its condition returns true.
+const REQUIRED_WHEN = {
+    entry_fee_amount: (d) => d.entry_fee === "Yes",
+    crowd_level: (d) => d.is_crowded === "Yes",
+    job_type: (d) => d.local_residents_involved === "Yes",
+};
+
+// Starting values, also used to reset the form after a successful submit.
+const INITIAL_FORM = {
+    // Basic Information
+    user_type: "",
+    location_name: "",
+    phone_number: "",
+    email_address: "",
+    located_in: "",
+    village_name: "",
+    taluka_name: "",
+    district_name: "Ratnagiri",
+
+    // Accessibility
+    nearest_landmark: "",
+    attraction_type: "",
+    road_condition: "",
+    signboards_available: "",
+    public_transport: "",
+    nearest_bus_stand: "",
+    nearest_railway_station: "",
+
+    // Tourism Facilities
+    parking_space: "",
+    food_stalls: "",
+    amenities_available: [],
+
+    // Management
+    owned_by: "",
+    managed_by: "",
+
+    // Visitor Information
+    entry_fee: "",
+    entry_fee_amount: "",
+    visiting_hours: "",
+    seasonal_availability: "",
+    peak_period: "",
+    avg_time_spent: "",
+    visitor_type: [],
+    is_crowded: "",
+    crowd_level: "",
+    site_activities: "",
+    site_activity_details_doc: "",
+
+    // Sustainability
+    formal_regulations: "",
+    local_residents_involved: "",
+    job_type: "",
+    suggestions_improvements: "",
+
+    // Contact
+    user_description: "",
+    google_maps_link: "",
+
+    // Coordinates
+    latitude: null,
+    longitude: null,
+
+    // Photos
+    header_photo: "",
+    site_photos: "",
+};
+
+// True when a required value is empty — handles plain values as well as
+// the checkbox-group fields, which are stored as arrays.
+const isEmptyValue = (value) => (Array.isArray(value) ? value.length === 0 : !value);
+
+// Required fields of a step that are still empty (skips conditional fields whose condition is off).
+const getMissing = (step, data) =>
+    (REQUIRED_BY_STEP[step] || []).filter((key) => {
+        if (REQUIRED_WHEN[key] && !REQUIRED_WHEN[key](data)) return false;
+        return isEmptyValue(data[key]);
+    });
+
+// Shared, compact styling so every field looks consistent.
 const inputCls =
     "w-full px-3 py-1.5 text-sm border border-slate-300 rounded-md focus:ring-1 focus:ring-orange-500 focus:border-orange-500 outline-none";
 const labelCls = "block text-xs font-semibold text-slate-600 mb-1";
@@ -26,49 +152,6 @@ const sectionSubCls = "text-xs text-slate-500 mt-1 mb-1";
 const gridCls = "grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4";
 const chipLabelCls = "inline-flex items-center gap-1.5 text-sm text-slate-700 cursor-pointer";
 const chipGroupCls = "flex flex-wrap gap-x-5 gap-y-2";
-
-// Fields required to move past each step. Checkbox-group fields (arrays) and
-// the map's latitude/longitude are validated separately — see isEmptyValue / goNext.
-//
-// Optional (not listed): email, nearby_attractions, local_experiences,
-// activity_details_doc, social_media_link.
-const REQUIRED_BY_STEP = {
-    1: [
-        "homestay_name",
-        "owner_name",
-        "phone_number",
-        "situated_in",
-        "village_name",
-        "taluka_name",
-        "district_name",
-        "live_on_premises",
-        "homestay_type",
-        "homestay_unit_type",
-        "homestay_location",
-        "google_maps_discoverable",
-        "mtdc_registered",
-    ],
-    2: [
-        "booking_method",
-        "listed_on_booking_platform",
-        "room_type",
-        "price_range",
-        "facilities_services",
-        "digital_payment",
-        "check_in_out_time",
-        "cancellation_policy",
-    ],
-    3: [
-        "vegetarian_meals",
-        "non_vegetarian_meals",
-        "guidance_available",
-        "guides_available",
-    ],
-};
-
-// True when a required value is empty — handles plain values as well as
-// the checkbox-group fields, which are stored as arrays.
-const isEmptyValue = (value) => (Array.isArray(value) ? value.length === 0 : !value);
 
 function StepProgress({ step, totalSteps, labels }) {
     return (
@@ -109,8 +192,7 @@ function Full({ children }) {
 }
 
 // Single required-photo upload block — same "Choose Photo" + pop-in preview
-// pattern as DriverForm's driver / vehicle / number-plate photo slots, used
-// here for the one header/cover photo.
+// pattern used for the header/cover photo in DriverForm and HomestayForm.
 function PhotoSlot({ id, label, helperText, file, preview, onSelect, onRemove }) {
     return (
         <div>
@@ -171,64 +253,11 @@ function PhotoSlot({ id, label, helperText, file, preview, onSelect, onRemove })
     );
 }
 
-export default function HomestayForm({ onSuccess }) {
-
-    const [formData, setFormData] = useState({
-
-        homestay_name: "",
-        owner_name: "",
-        phone_number: "",
-        email: "",
-        situated_in: "",
-        village_name: "",
-        taluka_name: "",
-        district_name: "Ratnagiri",
-        live_on_premises: "",
-        homestay_type: "",
-        homestay_unit_type: "",
-        homestay_location: "",
-        google_maps_discoverable: "",
-        google_maps_link: "",
-        mtdc_registered: "",
-        booking_method: "",
-        booking_app_name: "",
-        listed_on_booking_platform: "",
-        price_list: "",
-        room_type: "",
-        facilities_services: [],
-        digital_payment: "",
-        check_in_out_time: "",
-        cancellation_policy: "",
-        vegetarian_meals: "",
-        non_vegetarian_meals: "",
-        nearby_attractions: "",
-        guidance_available: "",
-        guides_available: "",
-        local_experiences: "",
-        social_media_link: "",
-        price_range: "",
-        activity_details_doc: "",
-        suggestions_improvements: "",
-        header_photo: "",
-        site_photos: "",
-
-        // Coordinates, picked on the map below (new)
-        latitude: null,
-        longitude: null,
-
-    });
+export default function LocationForm({ onSuccess }) {
+    const [formData, setFormData] = useState(INITIAL_FORM);
 
     const [step, setStep] = useState(1);
     const totalSteps = 4;
-
-    // Single required cover/header photo — separate from the gallery below.
-    const [headerPhoto, setHeaderPhoto] = useState(null);
-    const [headerPhotoPreview, setHeaderPhotoPreview] = useState(null);
-
-    // Gallery of additional homestay photos (up to MAX_GALLERY_PHOTOS).
-    const [selectedPhotos, setSelectedPhotos] = useState([]);
-    const [photoPreviews, setPhotoPreviews] = useState([]);
-    const [uploading, setUploading] = useState(false);
 
     // Inline validation feedback: a short banner + shake animation instead of
     // blocking browser alert() dialogs for missing required fields.
@@ -242,8 +271,18 @@ export default function HomestayForm({ onSuccess }) {
         setTimeout(() => setShake(false), 500);
     };
 
-    // Draft detect/autosave/restore — text fields only; selected photo files
-    // can't be persisted to localStorage.
+    // Single required cover/header photo — separate from the gallery below.
+    const [headerPhoto, setHeaderPhoto] = useState(null);
+    const [headerPhotoPreview, setHeaderPhotoPreview] = useState(null);
+
+    // Gallery of additional location photos (up to MAX_GALLERY_PHOTOS).
+    const [selectedPhotos, setSelectedPhotos] = useState([]);
+    const [photoPreviews, setPhotoPreviews] = useState([]);
+    const [uploading, setUploading] = useState(false);
+
+    // Draft detect/autosave/restore — replaces the old window.confirm() flow.
+    // Only text fields are restorable; selected photo files can't be persisted
+    // to localStorage, so they're excluded from formData already.
     const { pendingDraft, continueDraft, discardDraft, clearDraft } = useFormDraft(
         DRAFT_KEY,
         formData,
@@ -339,7 +378,6 @@ export default function HomestayForm({ onSuccess }) {
     };
 
     const handleChange = (e) => {
-
         const { name, value } = e.target;
 
         if (formError) setFormError("");
@@ -348,16 +386,15 @@ export default function HomestayForm({ onSuccess }) {
             ...prev,
             [name]: value
         }));
-
     };
 
     const goNext = () => {
         if (step === 1 && (formData.latitude == null || formData.longitude == null)) {
-            flashError("Please pin your homestay's location on the map before continuing.");
+            flashError("Please select the location on the map before continuing.");
             return;
         }
 
-        const missing = (REQUIRED_BY_STEP[step] || []).filter((key) => isEmptyValue(formData[key]));
+        const missing = getMissing(step, formData);
 
         if (missing.length > 0) {
             flashError(
@@ -378,11 +415,9 @@ export default function HomestayForm({ onSuccess }) {
     };
 
     const handleSubmit = async (e) => {
-
         e.preventDefault();
-
         if (formData.latitude == null || formData.longitude == null) {
-            flashError("Please pin your homestay's location on the map before submitting.");
+            flashError("Please select the location on the map before submitting.");
             return;
         }
 
@@ -392,12 +427,11 @@ export default function HomestayForm({ onSuccess }) {
         }
 
         if (selectedPhotos.length === 0) {
-            flashError("Please add at least one homestay photo before submitting.");
+            flashError("Please add at least one location photo before submitting.");
             return;
         }
 
         try {
-
             setUploading(true);
 
             const [headerPhotoUrl, photoUrls] = await Promise.all([
@@ -412,7 +446,7 @@ export default function HomestayForm({ onSuccess }) {
             };
 
             const response = await fetch(
-                `${API_BASE_URL}/api/homestays/register`,
+                `${API_BASE_URL}/api/locations/register`,
                 {
                     method: "POST",
                     headers: {
@@ -436,54 +470,7 @@ export default function HomestayForm({ onSuccess }) {
 
             clearDraft();
 
-            setFormData({
-
-                homestay_name: "",
-                owner_name: "",
-                phone_number: "",
-                email: "",
-                situated_in: "",
-                village_name: "",
-                taluka_name: "",
-                district_name: "Ratnagiri",
-
-                live_on_premises: "",
-                homestay_type: "",
-                homestay_unit_type: "",
-                homestay_location: "",
-                google_maps_discoverable: "",
-                google_maps_link: "",
-                mtdc_registered: "",
-
-                booking_method: "",
-                booking_app_name: "",
-                listed_on_booking_platform: "",
-                price_list: "",
-                room_type: "",
-
-                facilities_services: [],
-                digital_payment: "",
-                check_in_out_time: "",
-                cancellation_policy: "",
-                vegetarian_meals: "",
-                non_vegetarian_meals: "",
-
-                nearby_attractions: "",
-                guidance_available: "",
-                guides_available: "",
-                local_experiences: "",
-
-                social_media_link: "",
-                price_range: "",
-                activity_details_doc: "",
-                suggestions_improvements: "",
-                header_photo: "",
-                site_photos: "",
-
-                latitude: null,
-                longitude: null,
-
-            });
+            setFormData(INITIAL_FORM);
 
             removeHeaderPhoto();
             setSelectedPhotos([]);
@@ -492,27 +479,20 @@ export default function HomestayForm({ onSuccess }) {
             setStep(1);
 
         } catch (err) {
-
-            console.error(err);
-
             flashError(err.message);
-
         } finally {
-
             setUploading(false);
-
         }
-
     };
 
-    return (
 
+    return (
         <>
 
         <DraftResumeModal
             draft={pendingDraft}
-            formLabel="Homestay Registration"
-            nameField="homestay_name"
+            formLabel="Location Registration"
+            nameField="location_name"
             note="Photos aren't saved in drafts — you'll need to re-select them."
             onContinue={continueDraft}
             onDiscard={discardDraft}
@@ -551,22 +531,26 @@ export default function HomestayForm({ onSuccess }) {
             )}
 
             {step === 1 ? (
+
                 <div className="rounded-md border border-sky-200 bg-sky-50 px-3 py-2.5 text-xs text-slate-700">
-                    <p className="font-semibold text-slate-800 mb-0.5">Why we ask for this</p>
+                    <p className="font-semibold text-slate-800 mb-0.5">Before you start</p>
                     <p>
-                        The department uses these details to verify your homestay, list it accurately for
-                        tourists, and reach you if there's a query. Fields marked <InternalTag /> are seen
-                        only by the department and are never published publicly.
+                        Location and amenity details you submit here may be published on the public Ratnagiri
+                        Tourism site once reviewed and approved by the department. Fields marked
+                        <InternalTag /> are seen only by the tourism department and are never published.
                     </p>
                     <p className="text-[11px] text-slate-500 mt-1.5">
-                        Takes about 8–10 minutes · Fields marked <Required /> are required to continue.
+                        Takes about 6–8 minutes · Fields marked <Required /> are required to continue.
                     </p>
                 </div>
+
             ) : (
+
                 <p className="text-[11px] text-slate-500">
-                    Reminder: listing details may be published once approved; fields marked
+                    Reminder: public location details may be published once approved; fields marked
                     <InternalTag /> stay private with the department.
                 </p>
+
             )}
 
             {step === 1 && (
@@ -574,37 +558,41 @@ export default function HomestayForm({ onSuccess }) {
 
             <div>
                 <h3 className={sectionHeadingCls}>Section 1 : Basic Information</h3>
-                <p className={sectionSubCls}>
-                    Helps the department verify who runs this homestay and exactly where it is, so it can
-                    be listed accurately and inspected if ever needed.
-                </p>
+                <p className={sectionSubCls}>Helps us map and catalog this location accurately.</p>
             </div>
 
             <div className={`${gridCls} ${shake ? "lf-shake" : ""}`}>
 
                 <div>
-                    <label className={labelCls}>Name of Homestay<Required /></label>
-                    <input
-                        type="text"
-                        name="homestay_name"
-                        value={formData.homestay_name}
+                    <label className={labelCls}>What Best Describes You?<Required /></label>
+                    <select
+                        name="user_type"
+                        value={formData.user_type}
                         onChange={handleChange}
                         className={inputCls}
-                        placeholder="e.g. Sea View Homestay"
                         required
-                    />
+                    >
+                        <option value="">Select</option>
+                        <option value="Tourist">Tourist</option>
+                        <option value="Researcher">Researcher</option>
+                        <option value="Local Resident">Local Resident</option>
+                        <option value="Student">Student</option>
+                        <option value="Tour Operator">Tour Operator</option>
+                        <option value="Local Guide">Local Guide</option>
+                        <option value="Other">Other</option>
+                    </select>
                 </div>
 
                 <div>
-                    <label className={labelCls}>Name of Homestay Owner<Required /></label>
+                    <label className={labelCls}>Name of Location<Required /></label>
                     <input
                         type="text"
-                        name="owner_name"
-                        value={formData.owner_name}
+                        name="location_name"
+                        value={formData.location_name}
                         onChange={handleChange}
                         className={inputCls}
-                        placeholder="e.g. Ramesh Patil"
                         required
+                        placeholder="e.g. Unhavare Hot Water Springs"
                     />
                 </div>
 
@@ -619,51 +607,62 @@ export default function HomestayForm({ onSuccess }) {
                         placeholder="e.g. 9876543210"
                         required
                     />
-                    <p className={helpCls}>We'll use this number to contact you about your registration or booking queries.</p>
+                    <p className={helpCls}>We'll use this number to contact you about this submission.</p>
                 </div>
 
                 <div>
                     <label className={labelCls}>Email Address<Optional /></label>
                     <input
                         type="email"
-                        name="email"
-                        value={formData.email}
+                        name="email_address"
+                        value={formData.email_address}
                         onChange={handleChange}
                         className={inputCls}
-                        placeholder="e.g. ramesh.patil@example.com"
+                        placeholder="e.g. you@example.com"
                     />
-                    <p className={helpCls}>If you have an email, we'll use it to send updates about your registration.</p>
+                    <p className={helpCls}>If you have an email, we'll use it to send updates about this submission.</p>
                 </div>
 
                 <Full>
-                    <label className={labelCls}>Homestay Situated In<Required /></label>
+                    <label className={labelCls}>Located In<Required /></label>
                     <div className={chipGroupCls}>
-                        {["Village", "Town", "City"].map((option) => (
-                            <label key={option} className={chipLabelCls}>
+                        {["Village", "Town", "City"].map((item) => (
+                            <label key={item} className={chipLabelCls}>
                                 <input
                                     type="radio"
-                                    name="situated_in"
-                                    value={option}
-                                    checked={formData.situated_in === option}
+                                    name="located_in"
+                                    value={item}
+                                    checked={formData.located_in === item}
                                     onChange={handleChange}
                                 />
-                                <span>{option}</span>
+                                {item}
                             </label>
                         ))}
                     </div>
                 </Full>
 
-                {/* District -> Taluka -> Village, from the local Ratnagiri villages list */}
+                {/* CHANGED: District (fixed to Ratnagiri) -> Taluka -> Village.
+                    The village list comes from a local file, so nothing can fail to load. */}
                 <RatnagiriLocationFields
                     taluka={formData.taluka_name}
                     village={formData.village_name}
-                    inputClass={inputCls}
-                    labelClass={labelCls}
                     onChange={(patch) => {
                         if (formError) setFormError("");
                         setFormData((prev) => ({ ...prev, ...patch }));
                     }}
                 />
+
+                <div>
+                    <label className={labelCls}>Nearest Landmark<Optional /></label>
+                    <input
+                        type="text"
+                        name="nearest_landmark"
+                        value={formData.nearest_landmark}
+                        onChange={handleChange}
+                        className={inputCls}
+                        placeholder="e.g. Near Murud Beach"
+                    />
+                </div>
 
                 <Full>
                     <label className={labelCls}>Location on Map<Required /></label>
@@ -678,124 +677,57 @@ export default function HomestayForm({ onSuccess }) {
                             }))
                         }
                     />
-                    <p className={helpCls}>Search, or drag the pin to your homestay's exact spot — this is what tourists will use to find you.</p>
+                    <p className={helpCls}>Search, use your current location, or tap the map and drag the pin to the exact spot — this is what visitors will use to find this place.</p>
                 </Full>
-
-                <div>
-                    <label className={labelCls}>Do you live on the Homestay premises?<Required /></label>
-                    <select
-                        name="live_on_premises"
-                        value={formData.live_on_premises}
-                        onChange={handleChange}
-                        className={inputCls}
-                        required
-                    >
-                        <option value="">Select</option>
-                        <option>Yes</option>
-                        <option>No</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label className={labelCls}>What type of Homestay do you have?<Required /></label>
-                    <select
-                        name="homestay_type"
-                        value={formData.homestay_type}
-                        onChange={handleChange}
-                        className={inputCls}
-                        required
-                    >
-                        <option value="">Select</option>
-                        <option>Traditional(Local/Traditional architecture and lifestyle)</option>
-                        <option>Farmhouse(Located on/near agricultural land)</option>
-                        <option>Nature-Based(Surrounded by forest,hills,river)</option>
-                        <option>Modern(Contemporary design and amenities)</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label className={labelCls}>What type of Homestay Unit do you have?<Required /></label>
-                    <select
-                        name="homestay_unit_type"
-                        value={formData.homestay_unit_type}
-                        onChange={handleChange}
-                        className={inputCls}
-                        required
-                    >
-                        <option value="">Select</option>
-                        <option>Entire Home/Independent Unit</option>
-                        <option>Kitchenette</option>
-                        <option>Private room within host's house</option>
-                        <option>Shared room</option>
-                        <option>Cottage</option>
-                        <option>Dormitory</option>
-                        <option>Treehouse</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label className={labelCls}>Homestay Location<Required /></label>
-                    <select
-                        name="homestay_location"
-                        value={formData.homestay_location}
-                        onChange={handleChange}
-                        className={inputCls}
-                        required
-                    >
-                        <option value="">Select</option>
-                        <option>Beach</option>
-                        <option>Farm</option>
-                        <option>Inland</option>
-                        <option>Hillside</option>
-                        <option>Riverside</option>
-                        <option>Village</option>
-                        <option>Other</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label className={labelCls}>Can the Homestay be discovered on Google Maps?<Required /></label>
-                    <select
-                        name="google_maps_discoverable"
-                        value={formData.google_maps_discoverable}
-                        onChange={handleChange}
-                        className={inputCls}
-                        required
-                    >
-                        <option value="">Select</option>
-                        <option>Yes</option>
-                        <option>No</option>
-                    </select>
-                </div>
 
                 <Full>
-                    <label className={labelCls}>Google Maps Link (optional)</label>
-                    <input
-                        type="url"
-                        name="google_maps_link"
-                        value={formData.google_maps_link}
-                        onChange={handleChange}
-                        placeholder="https://maps.google.com/..."
-                        className={inputCls}
-                    />
-                    <p className={helpCls}>Optional — the pin you placed above already captures your exact location. Add this only if you have an existing Google Maps listing link to share.</p>
-                </Full>
+                    <h3 className="text-sm font-bold text-slate-800 mb-2 mt-1">Managed and Owned By</h3>
+                    <div className={gridCls}>
+                        <div>
+                            <label className={labelCls}>Owned By<Required /></label>
+                            <div className={chipGroupCls}>
+                                {["Government", "Private", "Community", "Public", "Open"].map((item) => (
+                                    <label key={item} className={chipLabelCls}>
+                                        <input
+                                            type="radio"
+                                            name="owned_by"
+                                            value={item}
+                                            checked={formData.owned_by === item}
+                                            onChange={handleChange}
+                                        />
+                                        {item}
+                                    </label>
+                                ))}
+                            </div>
+                        </div>
 
-                <div>
-                    <label className={labelCls}>Are you registered with MTDC?<Required /></label>
-                    <select
-                        name="mtdc_registered"
-                        value={formData.mtdc_registered}
-                        onChange={handleChange}
-                        className={inputCls}
-                        required
-                    >
-                        <option value="">Select</option>
-                        <option>Yes</option>
-                        <option>No</option>
-                    </select>
-                    <p className={helpCls}>Helps the department prioritize verified homestays for promotion.</p>
-                </div>
+                        <div>
+                            <label className={labelCls}>Managed By<Required /></label>
+                            <div className={chipGroupCls}>
+                                {[
+                                    "Gram Panchayat",
+                                    "MTDC",
+                                    "Private",
+                                    "Community Based",
+                                    "Public",
+                                    "Government",
+                                    "Open",
+                                ].map((item) => (
+                                    <label key={item} className={chipLabelCls}>
+                                        <input
+                                            type="radio"
+                                            name="managed_by"
+                                            value={item}
+                                            checked={formData.managed_by === item}
+                                            onChange={handleChange}
+                                        />
+                                        {item}
+                                    </label>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </Full>
 
             </div>
 
@@ -807,176 +739,159 @@ export default function HomestayForm({ onSuccess }) {
             <>
 
             <div>
-                <h2 className={sectionHeadingCls}>Section 2 : Booking & Facilities</h2>
-                <p className={sectionSubCls}>
-                    Tells tourists how to book and what to expect, and helps the department understand
-                    your capacity and pricing.
-                </p>
+                <h2 className={sectionHeadingCls}>Section 2 : Amenities & Accessibility</h2>
+                <p className={sectionSubCls}>Used to advise visitors and prioritize where the district should invest in facilities.</p>
             </div>
 
             <div className={`${gridCls} ${shake ? "lf-shake" : ""}`}>
 
-                <div>
-                    <label className={labelCls}>How can tourists book your homestay?<Required /></label>
-                    <select
-                        name="booking_method"
-                        value={formData.booking_method}
-                        onChange={handleChange}
-                        className={inputCls}
-                        required
-                    >
-                        <option value="">Select</option>
-                        <option>Phone Call</option>
-                        <option>WhatsApp</option>
-                        <option>Online</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label className={labelCls}>If Booking by App (Specify App Name)</label>
-                    <input
-                        type="text"
-                        name="booking_app_name"
-                        value={formData.booking_app_name}
-                        onChange={handleChange}
-                        placeholder="e.g. Airbnb, or type 'None'"
-                        className={inputCls}
-                    />
-                </div>
-
-                <div>
-                    <label className={labelCls}>Is your homestay listed on Booking.com / Airbnb?<Required /></label>
-                    <select
-                        name="listed_on_booking_platform"
-                        value={formData.listed_on_booking_platform}
-                        onChange={handleChange}
-                        className={inputCls}
-                        required
-                    >
-                        <option value="">Select</option>
-                        <option>Yes</option>
-                        <option>No</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label className={labelCls}>Type of Rooms<Required /></label>
-                    <select
-                        name="room_type"
-                        value={formData.room_type}
-                        onChange={handleChange}
-                        className={inputCls}
-                        required
-                    >
-                        <option value="">Select</option>
-                        <option value="AC">AC</option>
-                        <option value="Non-AC">Non-AC</option>
-                    </select>
-                </div>
-
                 <Full>
-                    <label className={labelCls}>Price Range (According to Type of Rooms)<Required /></label>
-                    <input
-                        type="text"
-                        name="price_range"
-                        value={formData.price_range}
-                        onChange={handleChange}
-                        className={inputCls}
-                        placeholder="e.g. AC: ₹2500/night, Non-AC: ₹1800/night"
-                        required
-                    />
-                    <p className={helpCls}>Clear pricing helps tourists budget and prevents disputes at check-in.</p>
-                </Full>
-
-                <Full>
-                    <label className={labelCls}>Which facilities and services are provided?<Required /></label>
+                    <label className={labelCls}>Amenities Available<Required /></label>
                     <div className={chipGroupCls}>
                         {[
-                            "Breakfast",
-                            "Lunch",
-                            "Dinner",
-                            "WiFi",
-                            "Power Backup",
-                            "Parking",
-                            "Hot Water",
+                            "Washrooms",
+                            "Drinking Water",
+                            "Informative Boards",
+                            "First Aid Kit",
+                            "Sitting Area",
                             "None",
-                        ].map((facility) => (
-                            <label key={facility} className={chipLabelCls}>
+                        ].map((item) => (
+                            <label key={item} className={chipLabelCls}>
                                 <input
                                     type="checkbox"
-                                    value={facility}
-                                    checked={formData.facilities_services?.includes(facility) || false}
+                                    value={item}
+                                    checked={(formData.amenities_available || []).includes(item)}
                                     onChange={(e) => {
                                         const checked = e.target.checked;
 
                                         if (formError) setFormError("");
 
                                         setFormData((prev) => {
-                                            const current = prev.facilities_services || [];
+                                            const current = prev.amenities_available || [];
                                             let updated;
 
-                                            if (facility === "None") {
-                                                // "None" is exclusive: it clears every other facility.
+                                            if (item === "None") {
+                                                // "None" is exclusive: it clears every other amenity.
                                                 updated = checked ? ["None"] : [];
                                             } else {
-                                                // Picking any real facility un-ticks "None".
-                                                const withoutNone = current.filter((item) => item !== "None");
+                                                // Picking any real amenity un-ticks "None".
+                                                const withoutNone = current.filter((value) => value !== "None");
                                                 updated = checked
-                                                    ? [...withoutNone, facility]
-                                                    : withoutNone.filter((item) => item !== facility);
+                                                    ? [...withoutNone, item]
+                                                    : withoutNone.filter((value) => value !== item);
                                             }
 
-                                            return { ...prev, facilities_services: updated };
+                                            return { ...prev, amenities_available: updated };
                                         });
                                     }}
                                 />
-                                <span>{facility}</span>
+                                <span>{item}</span>
                             </label>
                         ))}
                     </div>
                 </Full>
 
                 <div>
-                    <label className={labelCls}>Do you accept digital payments (UPI)?<Required /></label>
+                    <label className={labelCls}>Road Condition<Required /></label>
                     <select
-                        name="digital_payment"
-                        value={formData.digital_payment}
+                        name="road_condition"
+                        value={formData.road_condition}
+                        onChange={handleChange}
+                        className={inputCls}
+                        required
+                    >
+                        <option value="">Select Road Condition</option>
+                        <option value="Excellent">Excellent</option>
+                        <option value="Good">Good</option>
+                        <option value="Average">Average</option>
+                        <option value="Poor">Poor</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label className={labelCls}>Signboards Available<Required /></label>
+                    <select
+                        name="signboards_available"
+                        value={formData.signboards_available}
                         onChange={handleChange}
                         className={inputCls}
                         required
                     >
                         <option value="">Select</option>
-                        <option>Yes</option>
-                        <option>No</option>
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
                     </select>
                 </div>
 
                 <div>
-                    <label className={labelCls}>Check-In and Check-Out Time<Required /></label>
-                    <input
-                        type="text"
-                        name="check_in_out_time"
-                        value={formData.check_in_out_time}
+                    <label className={labelCls}>Public Transport Available<Required /></label>
+                    <select
+                        name="public_transport"
+                        value={formData.public_transport}
                         onChange={handleChange}
                         className={inputCls}
-                        placeholder="e.g. Check-In: 12:00 PM | Check-Out: 10:00 AM"
                         required
+                    >
+                        <option value="">Select</option>
+                        <option value="Bus">Available and Frequent</option>
+                        <option value="Train">Available but Infrequent</option>
+                        <option value="Both">Not Available</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label className={labelCls}>Parking Space Available<Required /></label>
+                    <select
+                        name="parking_space"
+                        value={formData.parking_space}
+                        onChange={handleChange}
+                        className={inputCls}
+                        required
+                    >
+                        <option value="">Select</option>
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label className={labelCls}>Nearest Bus Stand<Optional /></label>
+                    <input
+                        type="text"
+                        name="nearest_bus_stand"
+                        value={formData.nearest_bus_stand}
+                        onChange={handleChange}
+                        className={inputCls}
+                        placeholder="e.g. Dapoli Bus Stand"
                     />
                 </div>
 
-                <Full>
-                    <label className={labelCls}>Cancellation Policy<Required /></label>
-                    <textarea
-                        name="cancellation_policy"
-                        value={formData.cancellation_policy}
+                <div>
+                    <label className={labelCls}>Nearest Railway Station<Optional /></label>
+                    <input
+                        type="text"
+                        name="nearest_railway_station"
+                        value={formData.nearest_railway_station}
                         onChange={handleChange}
-                        rows={3}
-                        placeholder="Describe your cancellation policy..."
+                        className={inputCls}
+                        placeholder="e.g. Khed Railway Station"
+                    />
+                </div>
+
+                <div>
+                    <label className={labelCls}>Food Stalls Available<Required /></label>
+                    <select
+                        name="food_stalls"
+                        value={formData.food_stalls}
+                        onChange={handleChange}
                         className={inputCls}
                         required
-                    />
-                    <p className={helpCls}>Sets clear expectations up front and protects both you and the tourist if plans change.</p>
-                </Full>
+                    >
+                        <option value="">Select</option>
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
+                    </select>
+                </div>
 
             </div>
 
@@ -988,116 +903,280 @@ export default function HomestayForm({ onSuccess }) {
             <>
 
             <div>
-                <h2 className={sectionHeadingCls}>Section 3 : Meals & Local Experience</h2>
+                <h2 className={sectionHeadingCls}>Section 3 : Tourism Information & Sustainability</h2>
                 <p className={sectionSubCls}>
-                    Helps tourists plan their visit and helps the department promote authentic, local
-                    experiences around your homestay.
+                    Helps us understand visitor patterns and manage crowding sustainably, and see where
+                    local communities are (or aren't) benefiting economically.
                 </p>
             </div>
 
             <div className={`${gridCls} ${shake ? "lf-shake" : ""}`}>
 
                 <div>
-                    <label className={labelCls}>Do you provide Vegetarian Meals?<Required /></label>
+                    <label className={labelCls}>Type of Attraction<Required /></label>
                     <select
-                        name="vegetarian_meals"
-                        value={formData.vegetarian_meals}
+                        name="attraction_type"
+                        value={formData.attraction_type}
                         onChange={handleChange}
                         className={inputCls}
                         required
                     >
-                        <option value="">Select</option>
-                        <option>Yes</option>
-                        <option>No</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label className={labelCls}>Do you provide Non-Vegetarian Meals?<Required /></label>
-                    <select
-                        name="non_vegetarian_meals"
-                        value={formData.non_vegetarian_meals}
-                        onChange={handleChange}
-                        className={inputCls}
-                        required
-                    >
-                        <option value="">Select</option>
-                        <option>Yes</option>
-                        <option>No</option>
-                    </select>
-                </div>
-
-                <Full>
-                    <label className={labelCls}>Major tourist attractions / places nearby<Optional /></label>
-                    <textarea
-                        name="nearby_attractions"
-                        value={formData.nearby_attractions}
-                        onChange={handleChange}
-                        rows={3}
-                        placeholder="e.g. Murud Beach, Keshavraj Temple, Suvarnadurg Fort"
-                        className={inputCls}
-                    />
-                </Full>
-
-                <div>
-                    <label className={labelCls}>Do you provide guidance to reach these places?<Required /></label>
-                    <select
-                        name="guidance_available"
-                        value={formData.guidance_available}
-                        onChange={handleChange}
-                        className={inputCls}
-                        required
-                    >
-                        <option value="">Select</option>
-                        <option>Yes</option>
-                        <option>No</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label className={labelCls}>Do you have guides available to assist tourists?<Required /></label>
-                    <select
-                        name="guides_available"
-                        value={formData.guides_available}
-                        onChange={handleChange}
-                        className={inputCls}
-                        required
-                    >
-                        <option value="">Select</option>
-                        <option>Yes</option>
-                        <option>No</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label className={labelCls}>Local Experiences Offered to Tourists<Optional /></label>
-                    <select
-                        name="local_experiences"
-                        value={formData.local_experiences}
-                        onChange={handleChange}
-                        className={inputCls}
-                    >
-                        <option value="">Select</option>
-                        <option value="Traditional Food">Traditional Food</option>
-                        <option value="Cultural Event">Cultural Event</option>
-                        <option value="Community Experience">Community Experience</option>
-                        <option value="Nature Walk">Nature Walk</option>
+                        <option value="">Select Attraction Type</option>
+                        <option value="Nature">Nature</option>
+                        <option value="Beach">Beach</option>
+                        <option value="Fort">Fort</option>
+                        <option value="Temple">Temple</option>
+                        <option value="Waterfall">Waterfall</option>
+                        <option value="Historical">Historical</option>
+                        <option value="Religious">Religious</option>
+                        <option value="Adventure">Adventure</option>
+                        <option value="Wildlife">Wildlife</option>
                         <option value="Other">Other</option>
                     </select>
                 </div>
 
+                <div>
+                    <label className={labelCls}>Entry Fee<Required /></label>
+                    <select
+                        name="entry_fee"
+                        value={formData.entry_fee}
+                        onChange={handleChange}
+                        className={inputCls}
+                        required
+                    >
+                        <option value="">Select</option>
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label className={labelCls}>Entry Fee Amount{formData.entry_fee === "Yes" ? <Required /> : <Optional />}</label>
+                    <input
+                        type="text"
+                        name="entry_fee_amount"
+                        value={formData.entry_fee_amount}
+                        onChange={handleChange}
+                        className={inputCls}
+                        placeholder="e.g. 20 Rs."
+                        required={formData.entry_fee === "Yes"}
+                    />
+                </div>
+
+                <div>
+                    <label className={labelCls}>Visiting Hours<Required /></label>
+                    <input
+                        type="text"
+                        name="visiting_hours"
+                        value={formData.visiting_hours}
+                        onChange={handleChange}
+                        className={inputCls}
+                        placeholder="e.g. 8 AM - 6 PM"
+                        required
+                    />
+                </div>
+
+                <div>
+                    <label className={labelCls}>Seasonal Availability<Required /></label>
+                    <div className={chipGroupCls + " pt-1"}>
+                        {["Open All Year", "Seasonal"].map((option) => (
+                            <label key={option} className={chipLabelCls}>
+                                <input
+                                    type="radio"
+                                    name="seasonal_availability"
+                                    value={option}
+                                    checked={formData.seasonal_availability === option}
+                                    onChange={handleChange}
+                                />
+                                <span>{option}</span>
+                            </label>
+                        ))}
+                    </div>
+                </div>
+
+                <div>
+                    <label className={labelCls}>Peak Period<Optional /></label>
+                    <input
+                        type="text"
+                        name="peak_period"
+                        value={formData.peak_period}
+                        onChange={handleChange}
+                        className={inputCls}
+                        placeholder="e.g. October - February"
+                    />
+                </div>
+
+                <div>
+                    <label className={labelCls}>Average Engagement Time<Optional /></label>
+                    <input
+                        type="text"
+                        name="avg_time_spent"
+                        value={formData.avg_time_spent}
+                        onChange={handleChange}
+                        className={inputCls}
+                        placeholder="e.g. 2 Hours"
+                    />
+                </div>
+
+                <div>
+                    <label className={labelCls}>Is it crowded or not?<Required /></label>
+                    <select
+                        name="is_crowded"
+                        value={formData.is_crowded}
+                        onChange={handleChange}
+                        className={inputCls}
+                        required
+                    >
+                        <option value="">Select</option>
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label className={labelCls}>Crowd Level{formData.is_crowded === "Yes" ? <Required /> : <Optional />}</label>
+                    <select
+                        name="crowd_level"
+                        value={formData.crowd_level}
+                        onChange={handleChange}
+                        className={inputCls}
+                        required={formData.is_crowded === "Yes"}
+                    >
+                        <option value="">Select</option>
+                        <option value="Low">Low (0-25 Tourists)</option>
+                        <option value="Medium">Medium (26-75 Tourists)</option>
+                        <option value="High">High (More than 75 Tourists)</option>
+                    </select>
+                </div>
+
                 <Full>
-                    <label className={labelCls}>Activity Details (Description, Conducted By & Photos)<Optional /></label>
+                    <label className={labelCls}>Visitor Type<Optional /></label>
+                    <div className={chipGroupCls}>
+                        {[
+                            "Weekend Visitors",
+                            "Day Visitors",
+                            "Groups",
+                            "Families",
+                            "Researchers",
+                            "Students",
+                            "Trekkers",
+                        ].map((option) => (
+                            <label key={option} className={chipLabelCls}>
+                                <input
+                                    type="checkbox"
+                                    checked={formData.visitor_type?.includes(option)}
+                                    onChange={(e) => {
+                                        const current = formData.visitor_type || [];
+                                        if (e.target.checked) {
+                                            setFormData({
+                                                ...formData,
+                                                visitor_type: [...current, option],
+                                            });
+                                        } else {
+                                            setFormData({
+                                                ...formData,
+                                                visitor_type: current.filter((item) => item !== option),
+                                            });
+                                        }
+                                    }}
+                                />
+                                <span>{option}</span>
+                            </label>
+                        ))}
+                    </div>
+                </Full>
+
+                <Full>
+                    <label className={labelCls}>
+                        Formal Regulations for visitors? (e.g. visiting hours, no plastic, dress code)<Required />
+                    </label>
+                    <div className={chipGroupCls}>
+                        {["Yes", "No"].map((option) => (
+                            <label key={option} className={chipLabelCls}>
+                                <input
+                                    type="radio"
+                                    name="formal_regulations"
+                                    value={option}
+                                    checked={formData.formal_regulations === option}
+                                    onChange={handleChange}
+                                />
+                                <span>{option}</span>
+                            </label>
+                        ))}
+                    </div>
+                </Full>
+
+                <Full>
+                    <label className={labelCls}>Site Activities<Optional /></label>
+                    <div className={chipGroupCls}>
+                        {[
+                            "Traditional Food",
+                            "Cultural Event",
+                            "Community Experience",
+                            "Nature Walk",
+                            "Other",
+                        ].map((option) => (
+                            <label key={option} className={chipLabelCls}>
+                                <input
+                                    type="radio"
+                                    name="site_activities"
+                                    value={option}
+                                    checked={formData.site_activities === option}
+                                    onChange={handleChange}
+                                />
+                                <span>{option}</span>
+                            </label>
+                        ))}
+                    </div>
+                </Full>
+
+                <Full>
+                    <label className={labelCls}>
+                        Activity Details (Description, Conducted By & Photos)<Optional />
+                    </label>
                     <input
                         type="url"
-                        name="activity_details_doc"
-                        value={formData.activity_details_doc}
+                        name="site_activity_details_doc"
+                        value={formData.site_activity_details_doc}
                         onChange={handleChange}
-                        placeholder="https://docs.google.com/document/d/xxxxxxxxxxxxxxxxxxxxxxxx/edit"
+                        placeholder="Paste Google Docs link"
                         className={inputCls}
                     />
-                    <p className={helpCls}>Attach a document link (e.g. Google Docs) describing your activities. This is shown on the website to tourists.</p>
+                    <p className={helpCls}>Attach a document link (e.g. Google Docs) describing the activities. This is shown on the website to visitors.</p>
                 </Full>
+
+                <div>
+                    <label className={labelCls}>
+                        Are local residents involved in employment or income-generating activities here?<Required />
+                    </label>
+                    <select
+                        name="local_residents_involved"
+                        value={formData.local_residents_involved}
+                        onChange={handleChange}
+                        className={inputCls}
+                        required
+                    >
+                        <option value="">Select</option>
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label className={labelCls}>
+                        If yes (Job type){formData.local_residents_involved === "Yes" ? <Required /> : <Optional />}
+                        <InternalTag />
+                    </label>
+                    <input
+                        type="text"
+                        name="job_type"
+                        value={formData.job_type}
+                        onChange={handleChange}
+                        className={inputCls}
+                        placeholder="e.g. Guide, Boat Service, Food Stall"
+                        required={formData.local_residents_involved === "Yes"}
+                    />
+                </div>
 
             </div>
 
@@ -1110,10 +1189,7 @@ export default function HomestayForm({ onSuccess }) {
 
             <div>
                 <h2 className={sectionHeadingCls}>Section 4 : Photos & Feedback</h2>
-                <p className={sectionSubCls}>
-                    Photos help tourists choose your homestay with confidence, and your feedback goes
-                    directly to the tourism department.
-                </p>
+                <p className={sectionSubCls}>Photos help visitors discover this place; your note goes directly to the tourism department.</p>
             </div>
 
             <div className={`space-y-6 ${shake ? "lf-shake" : ""}`}>
@@ -1121,7 +1197,7 @@ export default function HomestayForm({ onSuccess }) {
             <PhotoSlot
                 id="header-photo-upload-input"
                 label="Header Photo (max 3 MB)"
-                helperText="Your homestay's main cover photo — shown first on your listing card and at the top of your profile."
+                helperText="This location's main cover photo — shown first on its listing card and at the top of its profile."
                 file={headerPhoto}
                 preview={headerPhotoPreview}
                 onSelect={handleHeaderPhotoSelect}
@@ -1129,18 +1205,18 @@ export default function HomestayForm({ onSuccess }) {
             />
 
             <div>
-                <label className={labelCls}>Homestay Photos (up to {MAX_GALLERY_PHOTOS}, max 3 MB each)<Required /></label>
-                <p className={helpCls}>Additional photos of rooms, surroundings, and amenities — shown in your listing's photo gallery below the header photo.</p>
+                <label className={labelCls}>Location Photos (up to {MAX_GALLERY_PHOTOS}, max 3 MB each)<Required /></label>
+                <p className={helpCls}>Additional photos of the site and surroundings — shown in the listing's photo gallery below the header photo.</p>
 
                 <div className="flex flex-wrap items-center gap-3 mt-2">
                     <label
-                        htmlFor="homestay-photo-upload-input"
+                        htmlFor="photo-upload-input"
                         className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-orange-600 hover:bg-orange-700 rounded-md transition-colors"
                     >
                         <span aria-hidden="true">📷</span> Choose Photos
                     </label>
                     <input
-                        id="homestay-photo-upload-input"
+                        id="photo-upload-input"
                         type="file"
                         accept="image/*"
                         multiple
@@ -1189,20 +1265,8 @@ export default function HomestayForm({ onSuccess }) {
             </div>
 
             <div>
-                <label className={labelCls}>Homestay's own booking website<Optional /></label>
-                <input
-                    type="text"
-                    name="social_media_link"
-                    value={formData.social_media_link}
-                    onChange={handleChange}
-                    placeholder="Paste link, or leave blank if you don't have one"
-                    className={inputCls}
-                />
-            </div>
-
-            <div>
                 <label className={labelCls}>
-                    Feedback<Optional />
+                    Suggestions / Improvements<Optional />
                     <InternalTag />
                 </label>
                 <textarea
@@ -1211,7 +1275,7 @@ export default function HomestayForm({ onSuccess }) {
                     onChange={handleChange}
                     rows="3"
                     className={inputCls}
-                    placeholder="Your feedback, or any query regarding registration or approval"
+                    placeholder="Suggestions for improving the tourist destination"
                 />
             </div>
 
@@ -1249,7 +1313,7 @@ export default function HomestayForm({ onSuccess }) {
                         disabled={uploading}
                         className="px-5 py-2 text-sm bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-md transition-colors disabled:opacity-60"
                     >
-                        {uploading ? "Uploading..." : "Submit Homestay"}
+                        {uploading ? "Uploading..." : "Submit Profile Data"}
                     </button>
                 )}
 
@@ -1257,7 +1321,5 @@ export default function HomestayForm({ onSuccess }) {
 
         </form>
         </>
-
     );
-
 }
