@@ -5,6 +5,7 @@ import DraftResumeModal from "./DraftResumeModal";
 import RatnagiriLocationFields from "../RatnagiriLocationFields";
 import { useFormDraft } from "../../hooks/useFormDraft";
 
+const MAX_PHOTO_SIZE = 3 * 1024 * 1024; // 3 MB
 const DRAFT_KEY = "ratnagiri_driver_form_draft";
 
 const STEP_LABELS = [
@@ -26,11 +27,11 @@ const chipGroupCls = "flex flex-wrap gap-x-5 gap-y-2";
 
 // Fields required to move past step 1. Latitude/longitude (from the map)
 // are validated separately — see goNext.
+// Optional (not listed): email.
 const REQUIRED_BY_STEP = {
     1: [
         "driver_name",
         "phone_number",
-        "email",
         "vehicle_type",
         "vehicle_number",
         "base_village",
@@ -60,6 +61,10 @@ function StepProgress({ step, totalSteps, labels }) {
 
 function Required() {
     return <span className="text-red-600 font-semibold animate-pulse"> *</span>;
+}
+
+function Optional() {
+    return <span className="text-slate-400 font-normal"> (optional)</span>;
 }
 
 function InternalTag() {
@@ -205,6 +210,12 @@ export default function DriverForm({ onSuccess }) {
     const handleSinglePhotoSelect = (e, setFile, setPreview) => {
         const file = e.target.files[0];
         if (!file) return;
+
+        if (file.size > MAX_PHOTO_SIZE) {
+            alert(`This photo is larger than 3 MB and was skipped: ${file.name}`);
+            e.target.value = "";
+            return;
+        }
 
         if (formError) setFormError("");
 
@@ -446,7 +457,7 @@ export default function DriverForm({ onSuccess }) {
                 </div>
 
                 <div>
-                    <label className={labelCls}>Email Address<Required /></label>
+                    <label className={labelCls}>Email Address<Optional /></label>
                     <input
                         type="email"
                         name="email"
@@ -454,9 +465,8 @@ export default function DriverForm({ onSuccess }) {
                         onChange={handleChange}
                         className={inputCls}
                         placeholder="e.g. suresh.kadam@example.com"
-                        required
                     />
-                    <p className={helpCls}>We'll use this to send updates about your registration.</p>
+                    <p className={helpCls}>If you have an email, we'll use it to send updates about your registration.</p>
                 </div>
 
                 <Full>
@@ -517,7 +527,7 @@ export default function DriverForm({ onSuccess }) {
                             }))
                         }
                     />
-                    <p className={helpCls}>Search, or drag the pin to your exact stand — this is what tourists will use to find you. Replaces pasting a Google Maps link.</p>
+                    <p className={helpCls}>Search, use your current location, or tap the map and drag the pin to your exact stand — this is what tourists will use to find you.</p>
                 </Full>
 
                 <Full>
@@ -568,7 +578,7 @@ export default function DriverForm({ onSuccess }) {
                 <PhotoSlot
                     id="driver-photo-upload-input"
                     label="Driver Photo"
-                    helperText="Goes on your driver profile — used to verify your identity."
+                    helperText="Goes on your driver profile — used to verify your identity. Max 3 MB."
                     file={driverPhoto}
                     preview={driverPhotoPreview}
                     onSelect={(e) => handleSinglePhotoSelect(e, setDriverPhoto, setDriverPhotoPreview)}
@@ -578,7 +588,7 @@ export default function DriverForm({ onSuccess }) {
                 <PhotoSlot
                     id="vehicle-photo-upload-input"
                     label="Vehicle Photo"
-                    helperText="Shown to customers so they can recognize your vehicle."
+                    helperText="Shown to customers so they can recognize your vehicle. Max 3 MB."
                     file={vehiclePhoto}
                     preview={vehiclePhotoPreview}
                     onSelect={(e) => handleSinglePhotoSelect(e, setVehiclePhoto, setVehiclePhotoPreview)}
@@ -588,7 +598,7 @@ export default function DriverForm({ onSuccess }) {
                 <PhotoSlot
                     id="number-plate-photo-upload-input"
                     label="Number Plate Photo"
-                    helperText="Used to verify your vehicle's registration number."
+                    helperText="Used to verify your vehicle's registration number. Max 3 MB."
                     file={numberPlatePhoto}
                     preview={numberPlatePhotoPreview}
                     onSelect={(e) => handleSinglePhotoSelect(e, setNumberPlatePhoto, setNumberPlatePhotoPreview)}
