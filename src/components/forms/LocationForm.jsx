@@ -8,7 +8,7 @@ import DraftResumeModal from "./DraftResumeModal";
 import RatnagiriLocationFields from "../RatnagiriLocationFields";
 import { useFormDraft } from "../../hooks/useFormDraft";
 
-const MIN_PHOTO_SIZE = 500 * 1024;
+const MAX_PHOTO_SIZE = 3 * 1024 * 1024; // 3 MB
 const MAX_GALLERY_PHOTOS = 6;
 const DRAFT_KEY = "ratnagiri_location_form_draft";
 
@@ -19,17 +19,24 @@ const STEP_LABELS = [
     "Photos & Feedback",
 ];
 
+// Fields required to move past each step. Checkbox-group fields (arrays) and
+// the map's latitude/longitude are validated separately.
+//
+// Optional (not listed): email_address, nearest_landmark, nearest_bus_stand,
+// nearest_railway_station, peak_period, avg_time_spent, visitor_type,
+// site_activities, site_activity_details_doc, suggestions_improvements.
+//
+// Conditional (listed, but only enforced when REQUIRED_WHEN says so):
+// entry_fee_amount, crowd_level, job_type.
 const REQUIRED_BY_STEP = {
     1: [
         "user_type",
         "location_name",
         "phone_number",
-        "email_address",
         "located_in",
         "village_name",
         "taluka_name",
         "district_name",
-        "nearest_landmark",
         "owned_by",
         "managed_by",
     ],
@@ -38,8 +45,6 @@ const REQUIRED_BY_STEP = {
         "road_condition",
         "signboards_available",
         "public_transport",
-        "nearest_bus_stand",
-        "nearest_railway_station",
         "parking_space",
         "food_stalls",
     ],
@@ -49,17 +54,19 @@ const REQUIRED_BY_STEP = {
         "entry_fee_amount",
         "visiting_hours",
         "seasonal_availability",
-        "peak_period",
-        "avg_time_spent",
-        "visitor_type",
         "is_crowded",
         "crowd_level",
         "formal_regulations",
-        "site_activities",
-        "site_activity_details_doc",
         "local_residents_involved",
         "job_type",
     ],
+};
+
+// A field listed above is only enforced when its condition returns true.
+const REQUIRED_WHEN = {
+    entry_fee_amount: (d) => d.entry_fee === "Yes",
+    crowd_level: (d) => d.is_crowded === "Yes",
+    job_type: (d) => d.local_residents_involved === "Yes",
 };
 
 // Starting values, also used to reset the form after a successful submit.
@@ -128,6 +135,13 @@ const INITIAL_FORM = {
 // the checkbox-group fields, which are stored as arrays.
 const isEmptyValue = (value) => (Array.isArray(value) ? value.length === 0 : !value);
 
+// Required fields of a step that are still empty (skips conditional fields whose condition is off).
+const getMissing = (step, data) =>
+    (REQUIRED_BY_STEP[step] || []).filter((key) => {
+        if (REQUIRED_WHEN[key] && !REQUIRED_WHEN[key](data)) return false;
+        return isEmptyValue(data[key]);
+    });
+
 // Shared, compact styling so every field looks consistent.
 const inputCls =
     "w-full px-3 py-1.5 text-sm border border-slate-300 rounded-md focus:ring-1 focus:ring-orange-500 focus:border-orange-500 outline-none";
@@ -158,6 +172,10 @@ function StepProgress({ step, totalSteps, labels }) {
 
 function Required() {
     return <span className="text-red-600 font-semibold animate-pulse"> *</span>;
+}
+
+function Optional() {
+    return <span className="text-slate-400 font-normal"> (optional)</span>;
 }
 
 function InternalTag() {
@@ -275,8 +293,8 @@ export default function LocationForm({ onSuccess }) {
         const file = e.target.files[0];
         if (!file) return;
 
-        if (file.size < MIN_PHOTO_SIZE) {
-            alert(`This photo is smaller than 500 KB and was skipped: ${file.name}`);
+        if (file.size > MAX_PHOTO_SIZE) {
+            alert(`This photo is larger than 3 MB and was skipped: ${file.name}`);
             e.target.value = "";
             return;
         }
@@ -302,17 +320,17 @@ export default function LocationForm({ onSuccess }) {
             return;
         }
 
-        const tooSmall = files.filter((file) => file.size < MIN_PHOTO_SIZE);
+        const tooLarge = files.filter((file) => file.size > MAX_PHOTO_SIZE);
 
-        if (tooSmall.length > 0) {
+        if (tooLarge.length > 0) {
             alert(
-                `These photos are smaller than 500 KB and were skipped: ${tooSmall
+                `These photos are larger than 3 MB and were skipped: ${tooLarge
                     .map((f) => f.name)
                     .join(", ")}`
             );
         }
 
-        const validFiles = files.filter((file) => file.size >= MIN_PHOTO_SIZE);
+        const validFiles = files.filter((file) => file.size <= MAX_PHOTO_SIZE);
 
         if (validFiles.length > 0 && formError) setFormError("");
 
@@ -376,7 +394,7 @@ export default function LocationForm({ onSuccess }) {
             return;
         }
 
-        const missing = (REQUIRED_BY_STEP[step] || []).filter((key) => isEmptyValue(formData[key]));
+        const missing = getMissing(step, formData);
 
         if (missing.length > 0) {
             flashError(
@@ -410,11 +428,6 @@ export default function LocationForm({ onSuccess }) {
 
         if (selectedPhotos.length === 0) {
             flashError("Please add at least one location photo before submitting.");
-            return;
-        }
-
-        if (!formData.suggestions_improvements.trim()) {
-            flashError("Please share a suggestion or note before submitting.");
             return;
         }
 
@@ -598,7 +611,7 @@ export default function LocationForm({ onSuccess }) {
                 </div>
 
                 <div>
-                    <label className={labelCls}>Email Address<Required /></label>
+                    <label className={labelCls}>Email Address<Optional /></label>
                     <input
                         type="email"
                         name="email_address"
@@ -606,9 +619,8 @@ export default function LocationForm({ onSuccess }) {
                         onChange={handleChange}
                         className={inputCls}
                         placeholder="e.g. you@example.com"
-                        required
                     />
-                    <p className={helpCls}>We'll use this to send updates about this submission.</p>
+                    <p className={helpCls}>If you have an email, we'll use it to send updates about this submission.</p>
                 </div>
 
                 <Full>
@@ -641,7 +653,7 @@ export default function LocationForm({ onSuccess }) {
                 />
 
                 <div>
-                    <label className={labelCls}>Nearest Landmark<Required /></label>
+                    <label className={labelCls}>Nearest Landmark<Optional /></label>
                     <input
                         type="text"
                         name="nearest_landmark"
@@ -649,7 +661,6 @@ export default function LocationForm({ onSuccess }) {
                         onChange={handleChange}
                         className={inputCls}
                         placeholder="e.g. Near Murud Beach"
-                        required
                     />
                 </div>
 
@@ -666,6 +677,7 @@ export default function LocationForm({ onSuccess }) {
                             }))
                         }
                     />
+                    <p className={helpCls}>Search, use your current location, or tap the map and drag the pin to the exact spot — this is what visitors will use to find this place.</p>
                 </Full>
 
                 <Full>
@@ -741,7 +753,8 @@ export default function LocationForm({ onSuccess }) {
                             "Drinking Water",
                             "Informative Boards",
                             "First Aid Kit",
-                            "Sitting Area"
+                            "Sitting Area",
+                            "None",
                         ].map((item) => (
                             <label key={item} className={chipLabelCls}>
                                 <input
@@ -749,18 +762,27 @@ export default function LocationForm({ onSuccess }) {
                                     value={item}
                                     checked={(formData.amenities_available || []).includes(item)}
                                     onChange={(e) => {
-                                        const current = formData.amenities_available || [];
-                                        if (e.target.checked) {
-                                            setFormData({
-                                                ...formData,
-                                                amenities_available: [...current, item],
-                                            });
-                                        } else {
-                                            setFormData({
-                                                ...formData,
-                                                amenities_available: current.filter((value) => value !== item),
-                                            });
-                                        }
+                                        const checked = e.target.checked;
+
+                                        if (formError) setFormError("");
+
+                                        setFormData((prev) => {
+                                            const current = prev.amenities_available || [];
+                                            let updated;
+
+                                            if (item === "None") {
+                                                // "None" is exclusive: it clears every other amenity.
+                                                updated = checked ? ["None"] : [];
+                                            } else {
+                                                // Picking any real amenity un-ticks "None".
+                                                const withoutNone = current.filter((value) => value !== "None");
+                                                updated = checked
+                                                    ? [...withoutNone, item]
+                                                    : withoutNone.filter((value) => value !== item);
+                                            }
+
+                                            return { ...prev, amenities_available: updated };
+                                        });
                                     }}
                                 />
                                 <span>{item}</span>
@@ -833,7 +855,7 @@ export default function LocationForm({ onSuccess }) {
                 </div>
 
                 <div>
-                    <label className={labelCls}>Nearest Bus Stand<Required /></label>
+                    <label className={labelCls}>Nearest Bus Stand<Optional /></label>
                     <input
                         type="text"
                         name="nearest_bus_stand"
@@ -841,12 +863,11 @@ export default function LocationForm({ onSuccess }) {
                         onChange={handleChange}
                         className={inputCls}
                         placeholder="e.g. Dapoli Bus Stand"
-                        required
                     />
                 </div>
 
                 <div>
-                    <label className={labelCls}>Nearest Railway Station<Required /></label>
+                    <label className={labelCls}>Nearest Railway Station<Optional /></label>
                     <input
                         type="text"
                         name="nearest_railway_station"
@@ -854,7 +875,6 @@ export default function LocationForm({ onSuccess }) {
                         onChange={handleChange}
                         className={inputCls}
                         placeholder="e.g. Khed Railway Station"
-                        required
                     />
                 </div>
 
@@ -931,7 +951,7 @@ export default function LocationForm({ onSuccess }) {
                 </div>
 
                 <div>
-                    <label className={labelCls}>Entry Fee Amount<Required /></label>
+                    <label className={labelCls}>Entry Fee Amount{formData.entry_fee === "Yes" ? <Required /> : <Optional />}</label>
                     <input
                         type="text"
                         name="entry_fee_amount"
@@ -939,7 +959,7 @@ export default function LocationForm({ onSuccess }) {
                         onChange={handleChange}
                         className={inputCls}
                         placeholder="e.g. 20 Rs."
-                        required
+                        required={formData.entry_fee === "Yes"}
                     />
                 </div>
 
@@ -975,7 +995,7 @@ export default function LocationForm({ onSuccess }) {
                 </div>
 
                 <div>
-                    <label className={labelCls}>Peak Period<Required /></label>
+                    <label className={labelCls}>Peak Period<Optional /></label>
                     <input
                         type="text"
                         name="peak_period"
@@ -983,12 +1003,11 @@ export default function LocationForm({ onSuccess }) {
                         onChange={handleChange}
                         className={inputCls}
                         placeholder="e.g. October - February"
-                        required
                     />
                 </div>
 
                 <div>
-                    <label className={labelCls}>Average Engagement Time<Required /></label>
+                    <label className={labelCls}>Average Engagement Time<Optional /></label>
                     <input
                         type="text"
                         name="avg_time_spent"
@@ -996,7 +1015,6 @@ export default function LocationForm({ onSuccess }) {
                         onChange={handleChange}
                         className={inputCls}
                         placeholder="e.g. 2 Hours"
-                        required
                     />
                 </div>
 
@@ -1016,13 +1034,13 @@ export default function LocationForm({ onSuccess }) {
                 </div>
 
                 <div>
-                    <label className={labelCls}>Crowd Level<Required /></label>
+                    <label className={labelCls}>Crowd Level{formData.is_crowded === "Yes" ? <Required /> : <Optional />}</label>
                     <select
                         name="crowd_level"
                         value={formData.crowd_level}
                         onChange={handleChange}
                         className={inputCls}
-                        required
+                        required={formData.is_crowded === "Yes"}
                     >
                         <option value="">Select</option>
                         <option value="Low">Low (0-25 Tourists)</option>
@@ -1032,7 +1050,7 @@ export default function LocationForm({ onSuccess }) {
                 </div>
 
                 <Full>
-                    <label className={labelCls}>Visitor Type<Required /></label>
+                    <label className={labelCls}>Visitor Type<Optional /></label>
                     <div className={chipGroupCls}>
                         {[
                             "Weekend Visitors",
@@ -1089,7 +1107,7 @@ export default function LocationForm({ onSuccess }) {
                 </Full>
 
                 <Full>
-                    <label className={labelCls}>Site Activities<Required /></label>
+                    <label className={labelCls}>Site Activities<Optional /></label>
                     <div className={chipGroupCls}>
                         {[
                             "Traditional Food",
@@ -1114,7 +1132,7 @@ export default function LocationForm({ onSuccess }) {
 
                 <Full>
                     <label className={labelCls}>
-                        Activity Details (Description, Conducted By & Photos)<Required />
+                        Activity Details (Description, Conducted By & Photos)<Optional />
                     </label>
                     <input
                         type="url"
@@ -1123,8 +1141,8 @@ export default function LocationForm({ onSuccess }) {
                         onChange={handleChange}
                         placeholder="Paste Google Docs link"
                         className={inputCls}
-                        required
                     />
+                    <p className={helpCls}>Attach a document link (e.g. Google Docs) describing the activities. This is shown on the website to visitors.</p>
                 </Full>
 
                 <div>
@@ -1146,7 +1164,7 @@ export default function LocationForm({ onSuccess }) {
 
                 <div>
                     <label className={labelCls}>
-                        If yes (Job type)<Required />
+                        If yes (Job type){formData.local_residents_involved === "Yes" ? <Required /> : <Optional />}
                         <InternalTag />
                     </label>
                     <input
@@ -1156,7 +1174,7 @@ export default function LocationForm({ onSuccess }) {
                         onChange={handleChange}
                         className={inputCls}
                         placeholder="e.g. Guide, Boat Service, Food Stall"
-                        required
+                        required={formData.local_residents_involved === "Yes"}
                     />
                 </div>
 
@@ -1178,7 +1196,7 @@ export default function LocationForm({ onSuccess }) {
 
             <PhotoSlot
                 id="header-photo-upload-input"
-                label="Header Photo (min 500 KB)"
+                label="Header Photo (max 3 MB)"
                 helperText="This location's main cover photo — shown first on its listing card and at the top of its profile."
                 file={headerPhoto}
                 preview={headerPhotoPreview}
@@ -1187,7 +1205,7 @@ export default function LocationForm({ onSuccess }) {
             />
 
             <div>
-                <label className={labelCls}>Location Photos (up to {MAX_GALLERY_PHOTOS}, min 500 KB each)<Required /></label>
+                <label className={labelCls}>Location Photos (up to {MAX_GALLERY_PHOTOS}, max 3 MB each)<Required /></label>
                 <p className={helpCls}>Additional photos of the site and surroundings — shown in the listing's photo gallery below the header photo.</p>
 
                 <div className="flex flex-wrap items-center gap-3 mt-2">
@@ -1248,7 +1266,7 @@ export default function LocationForm({ onSuccess }) {
 
             <div>
                 <label className={labelCls}>
-                    Suggestions / Improvements<Required />
+                    Suggestions / Improvements<Optional />
                     <InternalTag />
                 </label>
                 <textarea
@@ -1258,7 +1276,6 @@ export default function LocationForm({ onSuccess }) {
                     rows="3"
                     className={inputCls}
                     placeholder="Suggestions for improving the tourist destination"
-                    required
                 />
             </div>
 
