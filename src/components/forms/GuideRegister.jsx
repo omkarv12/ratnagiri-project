@@ -62,6 +62,7 @@ export default function GuideRegister() {
     setError("");
     setPhoto(file);
     setPreview(URL.createObjectURL(file));
+    e.target.value = ""; // lets the same file be chosen again after removing it
   };
 
   const removePhoto = () => {
@@ -291,7 +292,7 @@ export default function GuideRegister() {
         </div>
 
         <div>
-          <label className={label}>Your photo *</label>
+          <span className={label}>Your photo *</span>
           <div className="flex items-center gap-4">
             {preview ? (
               <img src={preview} alt="Preview" className="h-28 w-24 object-cover rounded border" />
@@ -300,23 +301,24 @@ export default function GuideRegister() {
                 No photo yet
               </div>
             )}
+
             <div className="flex flex-col items-start gap-2">
-              {/* Hidden native input: opened by the button below */}
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={onPhoto}
-                className="hidden"
-              />
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                disabled={submitting}
-                className="px-4 py-2 bg-teal-700 text-white text-sm font-semibold rounded hover:bg-teal-800 disabled:opacity-60"
+              {/* The label acts as the button; the real file input inside it is visually hidden */}
+              <label
+                className={`inline-block px-4 py-2 bg-teal-700 text-white text-sm font-semibold rounded cursor-pointer hover:bg-teal-800 ${
+                  submitting ? "opacity-60 pointer-events-none" : ""
+                }`}
               >
                 {photo ? "Change photo" : "Upload photo"}
-              </button>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={onPhoto}
+                  className="sr-only"
+                />
+              </label>
+
               {photo && (
                 <button
                   type="button"
