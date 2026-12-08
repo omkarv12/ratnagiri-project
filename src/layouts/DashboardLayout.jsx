@@ -7,7 +7,7 @@ import {
   Menu,
   X,
   MapPlus,
-  HeartHandshake,
+  Plus,
   Search,
   Globe,
   Check,
@@ -658,9 +658,6 @@ function PrimaryNav({ items, navigate, isItemActive }) {
 /*  Layout                                                             */
 /* ------------------------------------------------------------------ */
 
-const IS_MAC =
-  typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-
 /* ---------- Language (uses Google Translate under the hood) ---------- */
 const LANGS = [
   { code: "en", native: "English" },
@@ -1074,21 +1071,16 @@ export default function DashboardLayout() {
 
               {/* Right: utilities + CTAs */}
               <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-2.5">
-                {/* Search (Ctrl/⌘ + K) */}
+                {/* Search */}
                 <button
                   type="button"
                   onClick={() => setSearchOpen(true)}
-                  aria-label={`Search (${IS_MAC ? "Command" : "Control"} K)`}
+                  aria-label="Search"
                   title="Search"
                   className="rt-util w-9 xl:w-auto xl:gap-2 xl:px-3.5"
                 >
                   <Search size={17} />
-                  <kbd
-                    translate="no"
-                    className="hidden rounded-md bg-white/15 px-1.5 py-0.5 font-mono text-[11px] leading-none xl:inline"
-                  >
-                    {IS_MAC ? "⌘" : "Ctrl"} K
-                  </kbd>
+                  <span className="hidden text-sm font-semibold xl:inline">Search</span>
                 </button>
 
                 {/* Language */}
@@ -1114,7 +1106,7 @@ export default function DashboardLayout() {
                   title="Contribute: location and services"
                   className="rt-btn rt-btn-give"
                 >
-                  <HeartHandshake size={18} className="rt-heart relative text-white" />
+                  <Plus size={20} strokeWidth={2.75} className="relative text-white" />
                   <span className="relative hidden 2xl:inline">Contribute</span>
                 </button>
 
