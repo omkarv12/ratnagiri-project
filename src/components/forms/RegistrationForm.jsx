@@ -23,6 +23,9 @@ export default function RegistrationForm({ onSuccess, type }) {
 
     const formType = hasType ? type : internalType;
 
+    // DEBUG (remove once fixed): shows what the parent page actually sends.
+    console.log("RegistrationForm -> type prop:", type, "| hasType:", hasType, "| formType:", formType);
+
     return (
 
         <div className="space-y-6">
