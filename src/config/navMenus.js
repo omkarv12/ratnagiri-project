@@ -69,7 +69,7 @@ export const EXPERIENCES_MENU = {
 /* ------------------------------------------------------------------ */
 /*  4. Stories (unchanged)                                             */
 /*     Read Stories  → /stories                                        */
-/*     Video Stories → the Videos block on the dashboard               */
+/*     Video Stories → /videos               */
 /*     Reels         → /stories/reels                                  */
 /* ------------------------------------------------------------------ */
 
@@ -78,7 +78,7 @@ export const BLOGS_MENU = {
   route: "/stories",
   children: [
     { label: "Read Stories", route: "/stories" },
-    { label: "Video Stories", route: "/dashboard#stories" },
+    { label: "Video Stories", route: "/videos" },
     { label: "Reels", route: "/stories/reels" },
   ],
 };

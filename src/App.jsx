@@ -11,7 +11,8 @@ import MusicToggle from "./components/MusicToggle";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ScrollToTop from "./components/ScrollToTop";
 import HowDidYouHearModal from "./components/HowDidYouHearModal";
-
+import Reels from "./pages/Reels";
+import Videos from "./pages/Videos";
 // Auth & core pages
 import Login from "./pages/Login";
 import Registration from "./pages/Registration";
@@ -119,7 +120,8 @@ export default function App() {
             {/* Experiences → Circuits */}
             <Route path="/experiences/circuits" element={<CircuitsPage />} />
             <Route path="/experiences/circuits/:slug" element={<CircuitsPage />} />
-
+            <Route path="/stories/reels" element={<Reels />} />
+            <Route path="/videos" element={<Videos />} />
             {/* Experiences → Local experiences */}
             <Route
               path="/experiences/guided-walks"
@@ -145,7 +147,7 @@ export default function App() {
             <Route path="/villages" element={<VillagesTaluka />} />
             <Route path="/villages/:taluka" element={<VillageList />} />
             <Route path="/villages/:taluka/:village" element={<VillageDetail />} />
-
+            
             {/* Location profiles & map */}
             <Route path="/profile/:type/:id" element={<LocationProfile />} />
             <Route path="/map" element={<SustainabilityMap />} />
