@@ -13,6 +13,7 @@ import ScrollToTop from "./components/ScrollToTop";
 import HowDidYouHearModal from "./components/HowDidYouHearModal";
 import Reels from "./pages/Reels";
 import Videos from "./pages/Videos";
+import TravelHandbook from "./pages/TravelHandbook";
 // Auth & core pages
 import Login from "./pages/Login";
 import Registration from "./pages/Registration";
@@ -150,6 +151,7 @@ export default function App() {
 
             {/* Plan your trip & resources */}
             <Route path="/plan-your-trip" element={<PlanYourTrip />} />
+            <Route path="/plan-your-trip/travel-handbook" element={<TravelHandbook />} />
             <Route path="/rules" element={<RulesForTourists />} />
             <Route path="/resources/dos-and-donts" element={<RulesForTourists />} />
             <Route path="/resources/transport-facilities" element={<TransportFacilities />} />
