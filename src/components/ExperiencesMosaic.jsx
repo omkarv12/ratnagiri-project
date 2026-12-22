@@ -12,7 +12,7 @@ const ROUTES = {
   stay: "/experiences/discover-your-stay",
   map: "/map",
   resources: "/transport-facilities", // src/pages/TransportFacilities.jsx
-  food: "/experiences/kokani-food",
+  food: "/experiences/konkani-food",
   walks: "/experiences/guided-walks",
   community: "/experiences/community",
 };
