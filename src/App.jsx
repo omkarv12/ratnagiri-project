@@ -69,8 +69,6 @@ import GuideRegister from "./components/forms/GuideRegister";
 // Stories & media
 import Stories from "./pages/Stories";
 import StoryDetail from "./pages/StoryDetail";
-import ReelAwards from "./pages/ReelAwards";
-import Videos from "./pages/Videos";
 import Disclaimer from "./pages/Disclaimer";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 
@@ -120,8 +118,6 @@ export default function App() {
             {/* Experiences → Circuits */}
             <Route path="/experiences/circuits" element={<CircuitsPage />} />
             <Route path="/experiences/circuits/:slug" element={<CircuitsPage />} />
-            <Route path="/stories/reels" element={<Reels />} />
-            <Route path="/videos" element={<Videos />} />
             {/* Experiences → Local experiences */}
             <Route
               path="/experiences/guided-walks"
@@ -167,7 +163,7 @@ export default function App() {
 
             {/* Stories & media */}
             <Route path="/stories" element={<Stories />} />
-            <Route path="/stories/reels" element={<ReelAwards />} />
+            <Route path="/stories/reels" element={<Reels />} />
             <Route path="/stories/:slug" element={<StoryDetail />} />
             <Route path="/videos" element={<Videos />} />
 
