@@ -70,6 +70,8 @@ import Stories from "./pages/Stories";
 import StoryDetail from "./pages/StoryDetail";
 import ReelAwards from "./pages/ReelAwards";
 import Videos from "./pages/Videos";
+import Disclaimer from "./pages/Disclaimer";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
 
 export default function App() {
   return (
@@ -131,7 +133,8 @@ export default function App() {
               path="/experiences/community-interaction"
               element={<ExperiencePage category="community-interaction" />}
             />
-
+            <Route path="/disclaimer" element={<Disclaimer />} />
+            <Route path="/privacy-policy" element={<PrivacyPolicy />} />
             {/* Nature & culture */}
             <Route path="/nature-walks" element={<NatureWalks />} />
             <Route path="/traditional-food" element={<TraditionalFood />} />
