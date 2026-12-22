@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 import { Landmark, Lock, Mail, MapPin, Phone } from "lucide-react";
+// Background photo with the birds
+import FooterBg from "../assets/Experience-Bg.jpg";
 
 /*
   Ratnagiri Tourism footer
@@ -96,7 +98,10 @@ export default function Footer() {
   const socials = SOCIAL.filter((s) => s.href);
 
   return (
-    <footer className="bg-[#12343b] text-white">
+    <footer
+      className="bg-[#12343b] bg-cover bg-center text-white"
+      style={{ backgroundImage: `linear-gradient(rgba(18,52,59,0.86), rgba(18,52,59,0.86)), url(${FooterBg})` }}
+    >
       <div className="mx-auto grid max-w-[1280px] gap-10 px-6 py-14 sm:grid-cols-2 sm:px-10 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:px-16">
         {/* brand and contact */}
         <div>
@@ -113,6 +118,15 @@ export default function Footer() {
               <span className="block text-sm text-white/60">Konkan, Maharashtra</span>
             </span>
           </Link>
+
+          <div className="mt-4">
+            <Link
+              to={ADMIN_ROUTE}
+              className="inline-flex items-center gap-2 rounded-full border border-white/30 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/85 transition hover:border-[#f6c66a] hover:text-[#f6c66a]"
+            >
+              <Lock size={14} aria-hidden="true" /> Admin Login
+            </Link>
+          </div>
 
           <div className="mt-6 space-y-3 text-sm text-white/70">
             {CONTACT.phone && (
@@ -191,9 +205,6 @@ export default function Footer() {
             <Link to="/disclaimer" className="hover:text-white">Disclaimer</Link>
             <Link to="/privacy-policy" className="hover:text-white">Privacy Policy</Link>
             <Link to="/registration" className="hover:text-white">Contribute a place</Link>
-            <Link to={ADMIN_ROUTE} className="inline-flex items-center gap-1 hover:text-white">
-              <Lock size={12} aria-hidden="true" /> Admin Login
-            </Link>
           </div>
         </div>
       </div>

@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 
   VIDEO: put the file in the project's public/ folder and set the name below.
 */
-const HERO_VIDEO = "/hero-beaches.mp4";
+const HERO_VIDEO = "/Slidervideo.mp4";
 const HERO_POSTER = ""; // optional, e.g. "/hero-poster.jpg"
 
 // The welcome screen stays at least this long (ms), even if the video is ready sooner.
