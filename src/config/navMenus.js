@@ -98,7 +98,7 @@ export const RESOURCES_MENU = {
     { label: "Do's / Don'ts", route: "/resources/dos-and-donts" },
     { label: "Tourist Guides", route: "/guides" },
     // No Travel Agents / Travel Handbook pages yet: placeholder routes.
-    { label: "Travel Agents", route: "/plan-your-trip/travel-agents" },
+    
     { label: "Travel Handbook", route: "/plan-your-trip/travel-handbook" },
   ],
 };
