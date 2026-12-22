@@ -2,8 +2,8 @@ import { useNavigate } from "react-router-dom";
 import { BookOpen, Footprints, Home, Map as MapIcon, MapPin, Users, UtensilsCrossed } from "lucide-react";
 import StayImg from "../assets/Stay.jpg";
 import DestinationsImg from "../assets/Destinations.jpg";
-import CultureImg from "../assets/Culture.jpg";
-import GuidesImg from "../assets/Guides.jpg";
+import CultureImg from "../assets/Community-interaction.jpg";
+import GuidesImg from "../assets/Guided-Walks.jpg";
 import FoodImg from "../assets/Kokani-Food.jpg";
 
 // EDIT: page links. Check that food, walks and community exist in your router.
