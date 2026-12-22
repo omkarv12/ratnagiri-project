@@ -285,19 +285,19 @@ export default function EventsCalendar() {
   const selDate = keyToDate(selected);
 
   return (
-    <div className="w-full overflow-hidden rounded-[28px] bg-white shadow-[0_40px_80px_-40px_rgba(11,49,73,0.4)] ring-1 ring-slate-200">
+    <div className="w-full overflow-hidden rounded-[28px] bg-white shadow-[0_40px_80px_-40px_rgba(18,52,59,0.4)] ring-1 ring-[#0f5c63]/10">
       {/* ================= Header ================= */}
       <header
         ref={calendarRef}
         className="relative overflow-hidden px-5 py-6 sm:px-8"
-        style={{ background: "linear-gradient(135deg, #0b3149 0%, #0d4150 55%, #0f766e 100%)" }}
+        style={{ background: "linear-gradient(135deg, #12343b 0%, #10484f 55%, #0f5c63 100%)" }}
       >
         <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full border border-white/10" />
-        <span aria-hidden="true" className="pointer-events-none absolute right-24 -bottom-24 h-52 w-52 rounded-full bg-[#FBBF24]/10 blur-2xl" />
+        <span aria-hidden="true" className="pointer-events-none absolute right-24 -bottom-24 h-52 w-52 rounded-full bg-[#f6c66a]/10 blur-2xl" />
 
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#FBBF24]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#f6c66a]">
               Ratnagiri Tourism Calendar
             </p>
             <h2 className="mt-1 text-3xl font-bold leading-none text-white sm:text-4xl">
@@ -323,7 +323,7 @@ export default function EventsCalendar() {
               value={month}
               onChange={(e) => setMonth(Number(e.target.value))}
               aria-label="Month"
-              className="rounded-xl bg-white px-3 py-2.5 text-sm font-semibold text-[#0b3149] focus:outline-none focus:ring-2 focus:ring-[#FBBF24]"
+              className="rounded-xl bg-white px-3 py-2.5 text-sm font-semibold text-[#12343b] focus:outline-none focus:ring-2 focus:ring-[#f6c66a]"
             >
               {MONTHS.map((m, i) => (
                 <option key={m} value={i}>{m}</option>
@@ -334,7 +334,7 @@ export default function EventsCalendar() {
               value={year}
               onChange={(e) => setYear(Number(e.target.value))}
               aria-label="Year"
-              className="rounded-xl bg-white px-3 py-2.5 text-sm font-semibold text-[#0b3149] focus:outline-none focus:ring-2 focus:ring-[#FBBF24]"
+              className="rounded-xl bg-white px-3 py-2.5 text-sm font-semibold text-[#12343b] focus:outline-none focus:ring-2 focus:ring-[#f6c66a]"
             >
               {[0, 1, 2].map((o) => {
                 const y = now.getFullYear() + o;
@@ -352,14 +352,14 @@ export default function EventsCalendar() {
 
             <button
               onClick={goToday}
-              className="rounded-full bg-[#FBBF24] px-4 py-2.5 text-sm font-bold text-[#0b3149] shadow transition hover:-translate-y-0.5"
+              className="rounded-full bg-[#f6c66a] px-4 py-2.5 text-sm font-bold text-[#12343b] shadow transition hover:-translate-y-0.5"
             >
               Today
             </button>
 
             <button
               onClick={() => scrollTo(formRef)}
-              className="flex items-center gap-1.5 rounded-full bg-[#B4532A] px-4 py-2.5 text-sm font-semibold text-white ring-1 ring-white/20 transition hover:bg-[#9c4522]"
+              className="flex items-center gap-1.5 rounded-full bg-[#b4472e] px-4 py-2.5 text-sm font-semibold text-white ring-1 ring-white/20 transition hover:bg-[#983b26]"
             >
               <PlusCircle size={16} /> Contribute
             </button>
@@ -374,7 +374,7 @@ export default function EventsCalendar() {
           onClick={() => setActiveCat(null)}
           className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
             activeCat === null
-              ? "bg-[#0b3149] text-white shadow"
+              ? "bg-[#12343b] text-white shadow"
               : "bg-slate-100 text-slate-600 hover:bg-slate-200"
           }`}
         >
@@ -388,7 +388,7 @@ export default function EventsCalendar() {
               onClick={() => setActiveCat(on ? null : k)}
               aria-pressed={on}
               className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                on ? "text-[#0b3149] shadow ring-2" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                on ? "text-[#12343b] shadow ring-2" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
               }`}
               style={on ? { background: `${c.bg}55`, "--tw-ring-color": c.bg } : undefined}
             >
@@ -401,7 +401,7 @@ export default function EventsCalendar() {
       </div>
 
       {/* ================= Grid + day panel ================= */}
-      <div className="grid gap-6 bg-[#F7FAFB] p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid gap-6 bg-[#f4f9f8] p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         {/* ---- month grid ---- */}
         <div>
           <div className="mb-2 grid grid-cols-7 text-center text-[11px] font-bold uppercase tracking-wider text-slate-400 md:text-xs">
@@ -436,17 +436,17 @@ export default function EventsCalendar() {
                   aria-label={`${c.day} ${MONTHS[month]}, ${dayEvents.length} event${dayEvents.length === 1 ? "" : "s"}`}
                   className={`group relative flex min-h-[58px] flex-col items-stretch rounded-xl p-1.5 text-left transition duration-200 md:min-h-[136px] md:p-2 ${
                     isSel
-                      ? "bg-gradient-to-br from-[#0b3149] to-[#0f766e] text-white shadow-lg shadow-[#0b3149]/25"
+                      ? "bg-gradient-to-br from-[#12343b] to-[#0f5c63] text-white shadow-lg shadow-[#12343b]/25"
                       : has
-                      ? "bg-white shadow-sm ring-1 ring-teal-200 hover:-translate-y-0.5 hover:shadow-md hover:ring-teal-400"
-                      : "bg-white/70 ring-1 ring-slate-200/70 hover:bg-white hover:ring-slate-300"
+                      ? "bg-white shadow-sm ring-1 ring-[#0f5c63]/25 hover:-translate-y-0.5 hover:shadow-md hover:ring-[#0f5c63]/50"
+                      : "bg-white/70 ring-1 ring-[#0f5c63]/10/70 hover:bg-white hover:ring-slate-300"
                   }`}
                 >
                   <div className="flex items-start justify-between">
                     <span
                       className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold md:h-7 md:w-7 md:text-sm ${
                         isToday
-                          ? "bg-[#B4532A] text-white"
+                          ? "bg-[#b4472e] text-white"
                           : isSel
                           ? "text-white"
                           : "text-slate-700"
@@ -457,7 +457,7 @@ export default function EventsCalendar() {
                     {has && (
                       <span
                         className={`rounded-full px-1.5 text-[10px] font-bold leading-4 md:px-2 md:text-[11px] ${
-                          isSel ? "bg-[#FBBF24] text-[#0b3149]" : "bg-teal-50 text-teal-700"
+                          isSel ? "bg-[#f6c66a] text-[#12343b]" : "bg-[#e2eeeb] text-[#0f5c63]"
                         }`}
                       >
                         {dayEvents.length}
@@ -496,7 +496,7 @@ export default function EventsCalendar() {
                           <span
                             key={ev.id}
                             className={`flex items-center gap-1.5 truncate rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold leading-tight ${
-                              isSel ? "bg-white/15 text-white" : "text-[#0b3149]"
+                              isSel ? "bg-white/15 text-white" : "text-[#12343b]"
                             }`}
                             style={isSel ? undefined : { background: `${cat.bg}33` }}
                           >
@@ -506,7 +506,7 @@ export default function EventsCalendar() {
                         );
                       })}
                       {dayEvents.length > maxChips && (
-                        <span className={`px-1 text-[10.5px] font-bold ${isSel ? "text-[#FBBF24]" : "text-[#B4532A]"}`}>
+                        <span className={`px-1 text-[10.5px] font-bold ${isSel ? "text-[#f6c66a]" : "text-[#b4472e]"}`}>
                           +{dayEvents.length - maxChips} more
                         </span>
                       )}
@@ -521,14 +521,14 @@ export default function EventsCalendar() {
         {/* ---- selected day panel (scrolls on its own) ---- */}
         <aside
           ref={panelRef}
-          className="flex max-h-[640px] scroll-mt-24 flex-col overflow-hidden rounded-3xl bg-white shadow-[0_24px_50px_-30px_rgba(11,49,73,0.5)] ring-1 ring-slate-200 lg:sticky lg:top-24 lg:max-h-[760px]"
+          className="flex max-h-[640px] scroll-mt-24 flex-col overflow-hidden rounded-3xl bg-white shadow-[0_24px_50px_-30px_rgba(18,52,59,0.5)] ring-1 ring-[#0f5c63]/10 lg:sticky lg:top-24 lg:max-h-[760px]"
         >
-          <div className="relative overflow-hidden bg-gradient-to-br from-[#0b3149] to-[#0d4150] px-6 py-5 text-white">
+          <div className="relative overflow-hidden bg-gradient-to-br from-[#12343b] to-[#10484f] px-6 py-5 text-white">
             <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full border border-white/10" />
             <div className="relative flex items-center gap-4">
-              <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-white text-[#0b3149] shadow-lg">
+              <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-white text-[#12343b] shadow-lg">
                 <span className="text-2xl font-extrabold leading-none">{selDate.getDate()}</span>
-                <span className="mt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#B4532A]">
+                <span className="mt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#b4472e]">
                   {selDate.toLocaleDateString("en-IN", { month: "short" })}
                 </span>
               </div>
@@ -536,7 +536,7 @@ export default function EventsCalendar() {
                 <p className="text-lg font-bold leading-tight">
                   {selDate.toLocaleDateString("en-IN", { weekday: "long" })}
                   {selected === todayKey && (
-                    <span className="ml-2 rounded-full bg-[#FBBF24] px-2 py-0.5 align-middle text-[10px] font-bold uppercase text-[#0b3149]">
+                    <span className="ml-2 rounded-full bg-[#f6c66a] px-2 py-0.5 align-middle text-[10px] font-bold uppercase text-[#12343b]">
                       Today
                     </span>
                   )}
@@ -555,16 +555,16 @@ export default function EventsCalendar() {
           <div key={selected} className="cal-scroll flex-1 space-y-3 overflow-y-auto p-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
             {selectedEvents.length === 0 && (
               <div className="flex flex-col items-center px-4 py-10 text-center">
-                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F4F8F9] text-[#B4532A] ring-1 ring-slate-200">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#f4f9f8] text-[#b4472e] ring-1 ring-[#0f5c63]/10">
                   <CalendarDays size={24} />
                 </span>
-                <p className="mt-4 font-bold text-[#0b3149]">Nothing planned for this day</p>
+                <p className="mt-4 font-bold text-[#12343b]">Nothing planned for this day</p>
                 <p className="mt-1 text-sm text-slate-500">
                   Know of a festival, trek or fair? Add it for everyone to see.
                 </p>
                 <button
                   onClick={addOnSelectedDay}
-                  className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#B4532A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#9c4522]"
+                  className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#b4472e] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#983b26]"
                 >
                   <PlusCircle size={16} /> Add an event on this day
                 </button>
@@ -579,7 +579,7 @@ export default function EventsCalendar() {
               return (
                 <article
                   key={ev.id}
-                  className="overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200 transition hover:shadow-md"
+                  className="overflow-hidden rounded-2xl bg-white ring-1 ring-[#0f5c63]/10 transition hover:shadow-md"
                 >
                   {ev.photo_url ? (
                     <img
@@ -598,9 +598,9 @@ export default function EventsCalendar() {
                     >
                       {cat.label}
                     </span>
-                    <h3 className="mt-2 text-base font-bold leading-snug text-[#0b3149]">{ev.title}</h3>
+                    <h3 className="mt-2 text-base font-bold leading-snug text-[#12343b]">{ev.title}</h3>
                     {ev.organizer_name && (
-                      <p className="mt-0.5 text-xs font-medium text-teal-700">by {ev.organizer_name}</p>
+                      <p className="mt-0.5 text-xs font-medium text-[#0f5c63]">by {ev.organizer_name}</p>
                     )}
                     {ev.description && (
                       <p
@@ -614,7 +614,7 @@ export default function EventsCalendar() {
                     {long && (
                       <button
                         onClick={() => setOpenId(open ? null : ev.id)}
-                        className="mt-1.5 text-xs font-bold text-[#B4532A] hover:underline"
+                        className="mt-1.5 text-xs font-bold text-[#b4472e] hover:underline"
                       >
                         {open ? "Show less" : "Read more"}
                       </button>
@@ -624,12 +624,12 @@ export default function EventsCalendar() {
                       <ul className="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-[12.5px] text-slate-600">
                         {ev.address && (
                           <li className="flex items-start gap-2">
-                            <MapPin size={14} className="mt-0.5 shrink-0 text-[#B4532A]" />
+                            <MapPin size={14} className="mt-0.5 shrink-0 text-[#b4472e]" />
                             <a
                               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.address)}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="hover:text-[#0b3149] hover:underline"
+                              className="hover:text-[#12343b] hover:underline"
                             >
                               {ev.address}
                             </a>
@@ -637,20 +637,20 @@ export default function EventsCalendar() {
                         )}
                         {ev.organizer_contact && (
                           <li className="flex items-center gap-2">
-                            <Phone size={14} className="shrink-0 text-[#B4532A]" />
-                            <a href={telHref(ev.organizer_contact)} className="font-semibold hover:text-[#0b3149] hover:underline">
+                            <Phone size={14} className="shrink-0 text-[#b4472e]" />
+                            <a href={telHref(ev.organizer_contact)} className="font-semibold hover:text-[#12343b] hover:underline">
                               {ev.organizer_contact}
                             </a>
                           </li>
                         )}
                         {link && (
                           <li className="flex items-center gap-2">
-                            <ExternalLink size={14} className="shrink-0 text-[#B4532A]" />
+                            <ExternalLink size={14} className="shrink-0 text-[#b4472e]" />
                             <a
                               href={link}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="font-semibold text-teal-700 hover:underline"
+                              className="font-semibold text-[#0f5c63] hover:underline"
                             >
                               Event link
                             </a>
@@ -676,15 +676,15 @@ export default function EventsCalendar() {
       <section
         ref={formRef}
         id="contribute"
-        className="scroll-mt-24 border-t border-slate-200 bg-[#F4F8F9] p-4 sm:p-8"
+        className="scroll-mt-24 border-t border-slate-200 bg-[#f4f9f8] p-4 sm:p-8"
       >
         <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
           {/* info panel */}
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b3149] via-[#0d4150] to-[#0f766e] p-7 text-white">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#12343b] via-[#10484f] to-[#0f5c63] p-7 text-white">
             <span aria-hidden="true" className="pointer-events-none absolute -right-14 -top-14 h-48 w-48 rounded-full border border-white/10" />
-            <span aria-hidden="true" className="pointer-events-none absolute -bottom-20 -left-10 h-52 w-52 rounded-full bg-[#FBBF24]/10 blur-2xl" />
+            <span aria-hidden="true" className="pointer-events-none absolute -bottom-20 -left-10 h-52 w-52 rounded-full bg-[#f6c66a]/10 blur-2xl" />
             <div className="relative">
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#FBBF24]">Community</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#f6c66a]">Community</p>
               <h2 className="mt-2 text-2xl font-bold leading-tight">Contribute a tourism event</h2>
               <p className="mt-3 text-sm leading-relaxed text-white/75">
                 Submit your festival, tour or cultural gathering to feature on the Ratnagiri
@@ -694,7 +694,7 @@ export default function EventsCalendar() {
               <ol className="mt-7 space-y-5">
                 {STEPS.map((s, i) => (
                   <li key={s.t} className="flex gap-3">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FBBF24] text-sm font-extrabold text-[#0b3149]">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f6c66a] text-sm font-extrabold text-[#12343b]">
                       {i + 1}
                     </span>
                     <div>
@@ -708,7 +708,7 @@ export default function EventsCalendar() {
           </div>
 
           {/* form */}
-          <form onSubmit={handleSubmit} className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-7">
+          <form onSubmit={handleSubmit} className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-[#0f5c63]/10 sm:p-7">
             <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               <Field label="Event / Spot Name *">
                 <input
@@ -834,7 +834,7 @@ export default function EventsCalendar() {
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  className="flex items-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-[#F7FAFB] px-5 py-4 text-sm font-semibold text-slate-600 transition hover:border-teal-600 hover:bg-white"
+                  className="flex items-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-[#f4f9f8] px-5 py-4 text-sm font-semibold text-slate-600 transition hover:border-[#0f5c63] hover:bg-white"
                 >
                   <ImagePlus size={18} /> Choose a photo (max {MAX_PHOTO_MB} MB)
                 </button>
@@ -844,7 +844,7 @@ export default function EventsCalendar() {
             {notice && (
               <p
                 className={`mt-4 text-sm font-medium ${
-                  notice.type === "ok" ? "text-teal-700" : "text-red-600"
+                  notice.type === "ok" ? "text-[#0f5c63]" : "text-red-600"
                 }`}
               >
                 {notice.text}
@@ -855,14 +855,14 @@ export default function EventsCalendar() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="rounded-full bg-[#B4532A] px-7 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#9c4522] disabled:opacity-60"
+                className="rounded-full bg-[#b4472e] px-7 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#983b26] disabled:opacity-60"
               >
                 {submitting ? "Submitting..." : "Submit & Add to Calendar"}
               </button>
               <button
                 type="button"
                 onClick={() => scrollTo(calendarRef)}
-                className="flex items-center gap-1.5 rounded-full bg-white px-5 py-3 text-sm font-semibold text-[#0b3149] ring-1 ring-slate-200 transition hover:bg-slate-100"
+                className="flex items-center gap-1.5 rounded-full bg-white px-5 py-3 text-sm font-semibold text-[#12343b] ring-1 ring-[#0f5c63]/10 transition hover:bg-slate-100"
               >
                 <ArrowUp size={15} /> View Calendar
               </button>
@@ -882,12 +882,12 @@ export default function EventsCalendar() {
           background: #fff;
           transition: border-color .2s, box-shadow .2s;
         }
-        .input:focus { outline: none; border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15,118,110,.15); }
-        .cal-scroll { scrollbar-width: thin; scrollbar-color: #B4532A transparent; }
+        .input:focus { outline: none; border-color: #0f5c63; box-shadow: 0 0 0 3px rgba(15,92,99,.15); }
+        .cal-scroll { scrollbar-width: thin; scrollbar-color: #b4472e transparent; }
         .cal-scroll::-webkit-scrollbar { width: 7px; }
         .cal-scroll::-webkit-scrollbar-track { background: transparent; }
         .cal-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
-        .cal-scroll::-webkit-scrollbar-thumb:hover { background: #B4532A; }
+        .cal-scroll::-webkit-scrollbar-thumb:hover { background: #b4472e; }
       `}</style>
     </div>
   );

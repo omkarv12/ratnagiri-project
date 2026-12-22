@@ -83,7 +83,7 @@ function ReelFrame({ reel }) {
   const offsetY = IG_HEADER_H * scale;
 
   return (
-    <div ref={box} className="relative aspect-[9/16] overflow-hidden bg-[#1a0507]">
+    <div ref={box} className="relative aspect-[9/16] overflow-hidden bg-[#12343b]">
       {/* placeholder while the reel loads */}
       <span className="absolute inset-0 flex items-center justify-center text-white/30">
         <Instagram size={42} aria-hidden="true" />
@@ -125,8 +125,8 @@ export default function SocialFeeds() {
   const reels = REELS.map((r) => ({ ...r, ...parseReel(r.url) })).filter((r) => r.embed);
 
   return (
-    <section id="social-feeds" className="scroll-mt-24 bg-[#f5f3f0] px-5 py-16 sm:px-10 sm:py-20 lg:px-16">
-      <h2 className="text-center font-display text-3xl font-semibold uppercase tracking-[0.3em] text-[#4a0a12] sm:text-4xl">
+    <section id="social-feeds" className="scroll-mt-24 bg-gradient-to-b from-[#f4f9f8] to-[#e2eeeb] px-5 py-16 sm:px-10 sm:py-20 lg:px-16">
+      <h2 className="text-center font-display text-3xl font-semibold uppercase tracking-[0.3em] text-[#12343b] sm:text-4xl">
         Social Feeds
       </h2>
 
@@ -134,7 +134,7 @@ export default function SocialFeeds() {
         {reels.length === 0 ? (
           <div className="bg-white p-12 text-center text-sm text-slate-500 shadow-sm">Reels coming soon.</div>
         ) : (
-          <div className="rounded-xl bg-white p-3 shadow-[0_14px_30px_-18px_rgba(0,0,0,0.35)] sm:p-7">
+          <div className="rounded-xl bg-white p-3 ring-1 ring-[#0f5c63]/10 shadow-[0_14px_30px_-18px_rgba(18,52,59,0.35)] sm:p-7">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
               {reels.map((r) => (
                 <ReelFrame key={r.id} reel={r} />
@@ -148,7 +148,7 @@ export default function SocialFeeds() {
             href={PROFILE_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 bg-[#e03a55] px-8 py-3 text-sm font-semibold uppercase tracking-[0.22em] text-white transition hover:brightness-110"
+            className="inline-flex items-center gap-2 bg-[#b4472e] px-8 py-3 text-sm font-semibold uppercase tracking-[0.22em] text-white transition hover:brightness-110"
           >
             Follow on Instagram <ExternalLink size={15} aria-hidden="true" />
           </a>

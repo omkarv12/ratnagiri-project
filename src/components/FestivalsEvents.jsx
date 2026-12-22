@@ -71,7 +71,7 @@ function Poster({ e, on, onPick }) {
       onClick={onPick}
       aria-label={`${e.title}, ${dateLine(e.event_date)}`}
       aria-current={on}
-      className={`fe-item group relative h-full shrink-0 overflow-hidden bg-[#2a0608] ${on ? "on" : ""}`}
+      className={`fe-item group relative h-full shrink-0 overflow-hidden bg-[#12343b] ${on ? "on" : ""}`}
     >
       {src ? (
         <img
@@ -82,8 +82,8 @@ function Poster({ e, on, onPick }) {
           className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
         />
       ) : (
-        <div className="flex h-full w-full flex-col justify-end bg-gradient-to-br from-[#5a0c18] via-[#3b0710] to-[#1d0306] p-5 text-left">
-          <CalendarDays size={34} className="mb-3 text-[#e8a13a]" aria-hidden="true" />
+        <div className="flex h-full w-full flex-col justify-end bg-gradient-to-br from-[#0f5c63] via-[#12343b] to-[#0b2329] p-5 text-left">
+          <CalendarDays size={34} className="mb-3 text-[#f6c66a]" aria-hidden="true" />
           <p className="font-display text-xl font-semibold leading-tight text-white">{e.title}</p>
           <p className="mt-1 text-xs tracking-widest text-white/70">{dateLine(e.event_date)}</p>
         </div>
@@ -117,7 +117,7 @@ function EventDetails({ e, onClose }) {
 
   const Row = ({ icon: Icon, children }) => (
     <li className="flex items-start gap-3 text-[15px] text-slate-700">
-      <Icon size={18} className="mt-0.5 shrink-0 text-[#8b0a3a]" aria-hidden="true" />
+      <Icon size={18} className="mt-0.5 shrink-0 text-[#b4472e]" aria-hidden="true" />
       <span className="min-w-0 break-words">{children}</span>
     </li>
   );
@@ -144,11 +144,11 @@ function EventDetails({ e, onClose }) {
           <X size={18} />
         </button>
 
-        <div className="relative min-h-[260px] bg-[#2a0608] md:min-h-full">
+        <div className="relative min-h-[260px] bg-[#12343b] md:min-h-full">
           {src ? (
             <img src={src} alt={e.title} className="absolute inset-0 h-full w-full object-cover" />
           ) : (
-            <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#5a0c18] to-[#1d0306]">
+            <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#0f5c63] to-[#0b2329]">
               <CalendarDays size={56} className="text-white/30" aria-hidden="true" />
             </div>
           )}
@@ -156,12 +156,12 @@ function EventDetails({ e, onClose }) {
 
         <div className="p-6 sm:p-8">
           {e.category && (
-            <span className="inline-block bg-[#8b0a3a]/10 px-3 py-1 text-xs font-bold uppercase tracking-widest text-[#8b0a3a]">
+            <span className="inline-block bg-[#b4472e]/10 px-3 py-1 text-xs font-bold uppercase tracking-widest text-[#b4472e]">
               {e.category}
             </span>
           )}
-          <h3 className="mt-3 font-display text-3xl font-semibold leading-tight text-[#2a0608]">{e.title}</h3>
-          <p className="mt-2 text-sm font-semibold tracking-widest text-[#b45309]">
+          <h3 className="mt-3 font-display text-3xl font-semibold leading-tight text-[#12343b]">{e.title}</h3>
+          <p className="mt-2 text-sm font-semibold tracking-widest text-[#b4472e]">
             STARTING FROM {dateLine(e.event_date)}
           </p>
           {e.organizer_name && <p className="mt-1 text-sm text-slate-500">Organised by {e.organizer_name}</p>}
@@ -178,7 +178,7 @@ function EventDetails({ e, onClose }) {
                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-semibold text-[#8b0a3a] underline"
+                  className="font-semibold text-[#b4472e] underline"
                 >
                   Open in Maps
                 </a>
@@ -186,14 +186,14 @@ function EventDetails({ e, onClose }) {
             )}
             {e.organizer_contact && (
               <Row icon={Phone}>
-                <a href={telHref(e.organizer_contact)} className="font-semibold text-[#8b0a3a] hover:underline">
+                <a href={telHref(e.organizer_contact)} className="font-semibold text-[#b4472e] hover:underline">
                   {e.organizer_contact}
                 </a>
               </Row>
             )}
             {e.organizer_email && (
               <Row icon={Mail}>
-                <a href={`mailto:${e.organizer_email}`} className="font-semibold text-[#8b0a3a] hover:underline">
+                <a href={`mailto:${e.organizer_email}`} className="font-semibold text-[#b4472e] hover:underline">
                   {e.organizer_email}
                 </a>
               </Row>
@@ -205,7 +205,7 @@ function EventDetails({ e, onClose }) {
               href={link}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-6 inline-flex items-center gap-2 bg-[#8b0a3a] px-6 py-3 text-sm font-bold uppercase tracking-[0.18em] text-white transition hover:brightness-110"
+              className="mt-6 inline-flex items-center gap-2 bg-[#b4472e] px-6 py-3 text-sm font-bold uppercase tracking-[0.18em] text-white transition hover:brightness-110"
             >
               Event link <ExternalLink size={15} aria-hidden="true" />
             </a>
@@ -252,7 +252,7 @@ export default function FestivalsEvents({ variant = "home" }) {
   return (
     <section
       id="festivals"
-      className="relative overflow-hidden bg-[#e9e6db] py-14 sm:py-20"
+      className="relative overflow-hidden bg-gradient-to-b from-[#e2eeeb] to-[#f4f9f8] py-14 sm:py-20"
       onMouseEnter={() => (paused.current = true)}
       onMouseLeave={() => (paused.current = false)}
     >
@@ -275,20 +275,20 @@ export default function FestivalsEvents({ variant = "home" }) {
       `}</style>
 
       <div className="px-5 text-center">
-        <h2 className="font-display text-2xl font-semibold uppercase tracking-[0.32em] text-[#4a0a12] sm:text-4xl">
+        <h2 className="font-display text-2xl font-semibold uppercase tracking-[0.32em] text-[#12343b] sm:text-4xl">
           Festivals &amp; Events
         </h2>
         {variant === "page" && (
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <button
               onClick={() => goTo("calendar")}
-              className="inline-flex items-center gap-2 border border-[#4a0a12] px-5 py-2.5 text-sm font-semibold uppercase tracking-widest text-[#4a0a12] transition hover:bg-[#4a0a12] hover:text-white"
+              className="inline-flex items-center gap-2 border border-[#0f5c63] px-5 py-2.5 text-sm font-semibold uppercase tracking-widest text-[#0f5c63] transition hover:bg-[#0f5c63] hover:text-white"
             >
               <CalendarDays size={16} aria-hidden="true" /> Browse calendar
             </button>
             <button
               onClick={addNew}
-              className="inline-flex items-center gap-2 bg-[#8b0a3a] px-5 py-2.5 text-sm font-semibold uppercase tracking-widest text-white transition hover:brightness-110"
+              className="inline-flex items-center gap-2 bg-[#b4472e] px-5 py-2.5 text-sm font-semibold uppercase tracking-widest text-white transition hover:brightness-110"
             >
               <PlusCircle size={16} aria-hidden="true" /> Add your event
             </button>
@@ -298,7 +298,7 @@ export default function FestivalsEvents({ variant = "home" }) {
 
       <div className="mt-10 grid gap-6 sm:mt-14 lg:grid-cols-2 lg:gap-8">
         {/* ---------- left: selected event ---------- */}
-        <div className="relative flex min-h-[420px] items-center overflow-hidden bg-[#2a0608] lg:h-[520px]">
+        <div className="relative flex min-h-[420px] items-center overflow-hidden bg-[#12343b] lg:h-[520px]">
           {curPhoto && (
             <img
               key={`bg-${cur.id}`}
@@ -323,7 +323,7 @@ export default function FestivalsEvents({ variant = "home" }) {
                 <p className="mt-3 max-w-md text-white/70">Know of a festival, trek or fair? Add it for everyone to see.</p>
                 <button
                   onClick={addNew}
-                  className="mt-8 inline-flex items-center gap-2 border border-white/80 px-8 py-4 text-sm font-semibold uppercase tracking-[0.2em] text-white transition hover:bg-white hover:text-[#2a0608]"
+                  className="mt-8 inline-flex items-center gap-2 border border-white/80 px-8 py-4 text-sm font-semibold uppercase tracking-[0.2em] text-white transition hover:bg-white hover:text-[#12343b]"
                 >
                   <PlusCircle size={16} aria-hidden="true" /> Add an event
                 </button>
@@ -336,19 +336,19 @@ export default function FestivalsEvents({ variant = "home" }) {
                 <p className="mt-3 text-base uppercase tracking-wide text-white/90">
                   Starting from {dateLine(cur.event_date)}
                 </p>
-                <div className="my-7 h-px w-full bg-[#e8a13a]" />
+                <div className="my-7 h-px w-full bg-[#f6c66a]" />
                 {cur.description && (
                   <p className="line-clamp-3 max-w-xl text-[15px] leading-8 text-white/80">{cur.description}</p>
                 )}
                 {addressOf(cur) && (
                   <p className="mt-4 flex items-center gap-2 text-sm text-white/70">
-                    <MapPin size={15} className="shrink-0 text-[#e8a13a]" aria-hidden="true" />
+                    <MapPin size={15} className="shrink-0 text-[#f6c66a]" aria-hidden="true" />
                     <span className="line-clamp-1">{addressOf(cur)}</span>
                   </p>
                 )}
                 <button
                   onClick={() => setDetail(cur)}
-                  className="mt-8 border border-white/90 px-9 py-4 text-sm font-medium uppercase tracking-[0.25em] text-white transition hover:bg-white hover:text-[#2a0608]"
+                  className="mt-8 border border-white/90 px-9 py-4 text-sm font-medium uppercase tracking-[0.25em] text-white transition hover:bg-white hover:text-[#12343b]"
                 >
                   Know more
                 </button>
@@ -363,7 +363,7 @@ export default function FestivalsEvents({ variant = "home" }) {
             {loading && (
               <div className="flex h-full gap-3">
                 {[0, 1, 2].map((i) => (
-                  <div key={i} className="h-full w-[170px] shrink-0 animate-pulse bg-black/10 first:w-[300px]" />
+                  <div key={i} className="h-full w-[170px] shrink-0 animate-pulse bg-[#0f5c63]/10 first:w-[300px]" />
                 ))}
               </div>
             )}
@@ -375,7 +375,7 @@ export default function FestivalsEvents({ variant = "home" }) {
               </div>
             )}
             {!loading && n === 0 && (
-              <div className="flex h-full items-center justify-center border-2 border-dashed border-[#4a0a12]/25 text-center text-[#4a0a12]/60">
+              <div className="flex h-full items-center justify-center border-2 border-dashed border-[#0f5c63]/25 text-center text-[#0f5c63]/60">
                 <div>
                   <CalendarDays size={40} className="mx-auto mb-3" aria-hidden="true" />
                   <p className="text-sm font-semibold uppercase tracking-widest">Event posters appear here</p>
@@ -389,14 +389,14 @@ export default function FestivalsEvents({ variant = "home" }) {
               <button
                 onClick={() => step(-1)}
                 aria-label="Previous event"
-                className="flex h-14 w-14 items-center justify-center bg-[#e4e4e7] text-slate-600 transition hover:bg-white"
+                className="flex h-14 w-14 items-center justify-center bg-white text-[#0f5c63] transition hover:bg-[#f3f8f7]"
               >
                 <ChevronLeft size={26} />
               </button>
               <button
                 onClick={() => step(1)}
                 aria-label="Next event"
-                className="flex h-14 w-14 items-center justify-center bg-[#e03a55] text-white transition hover:brightness-110"
+                className="flex h-14 w-14 items-center justify-center bg-[#b4472e] text-white transition hover:brightness-110"
               >
                 <ChevronRight size={26} />
               </button>
@@ -407,9 +407,9 @@ export default function FestivalsEvents({ variant = "home" }) {
 
       {/* progress line */}
       {n > 1 && (
-        <div className="mx-auto mt-14 h-[2px] w-[min(86%,1280px)] bg-black/15" aria-hidden="true">
+        <div className="mx-auto mt-14 h-[2px] w-[min(86%,1280px)] bg-[#0f5c63]/15" aria-hidden="true">
           <div
-            className="h-full bg-slate-700 transition-[width] duration-700"
+            className="h-full bg-[#0f5c63] transition-[width] duration-700"
             style={{ width: `${((active + 1) / n) * 100}%` }}
           />
         </div>
@@ -419,7 +419,7 @@ export default function FestivalsEvents({ variant = "home" }) {
         <div className="mt-10 flex justify-center">
           <button
             onClick={() => navigate(EVENTS_ROUTE)}
-            className="border border-[#4a0a12] px-8 py-3 text-sm font-semibold uppercase tracking-[0.22em] text-[#4a0a12] transition hover:bg-[#4a0a12] hover:text-white"
+            className="border border-[#0f5c63] px-8 py-3 text-sm font-semibold uppercase tracking-[0.22em] text-[#0f5c63] transition hover:bg-[#0f5c63] hover:text-white"
           >
             View all events &amp; calendar
           </button>
