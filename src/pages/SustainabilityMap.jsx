@@ -109,12 +109,17 @@ function distanceKm(user, lat, lng) {
   return d == null ? null : d.toFixed(1);
 }
 
-// Google Drive link -> thumbnail URL of a given width.
+// Cloudinary, Drive ya koi bhi image link -> image URL
 function driveThumb(link, width = 400) {
-  if (!link) return null;
-  const match = link.match(/[-\w]{25,}/);
-  if (!match) return null;
-  return `https://drive.google.com/thumbnail?id=${match[0]}&sz=w${width}`;
+  const url = String(link || "").trim();
+  if (!url) return null;
+  if (url.includes("res.cloudinary.com")) {
+    return url.replace("/image/upload/", `/image/upload/f_auto,q_auto,c_limit,w_${width}/`);
+  }
+  const isDrive = /(drive|docs)\.google\.com/.test(url);
+  if (!isDrive && (/^https?:\/\//i.test(url) || url.startsWith("/"))) return url;
+  const match = url.match(/[-\w]{25,}/);
+  return match ? `https://drive.google.com/thumbnail?id=${match[0]}&sz=w${width}` : null;
 }
 const driveIdToImageUrl = (link) => driveThumb(link, 1000);
 

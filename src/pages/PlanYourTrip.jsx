@@ -13,11 +13,7 @@ const CATEGORY_TAGS = {
   "Adventure & Marine Tourism": ["adventure"],
 };
 
-function driveThumb(link, width = 400) {
-  if (!link) return null;
-  const match = link.match(/[-\w]{25,}/);
-  return match ? `https://drive.google.com/thumbnail?id=${match[0]}&sz=w${width}` : null;
-}
+
 
 const hasCoords = (p) => !!(p.latitude && p.longitude);
 
