@@ -5,6 +5,8 @@ import { useLocations } from "../context/LocationsContext";
 import RatnagiriCinematic from "../components/RatnagiriCinematic";
 // Hero: plain video with Beaches / Forts / Temples / Nature tabs
 import HeroVideoTabs from "../components/HeroVideoTabs";
+// Explore: Locations, Homestays, Map, Resources
+import ExperiencesMosaic from "../components/ExperiencesMosaic";
 // Experiences: sliding carousel + mini calendar
 import LocalExperiences from "../components/LocalExperiences";
 // Festivals & Events: featured event panel + poster slider
@@ -22,7 +24,7 @@ import Footer from "../components/Footer";
 /*
   PAGE ORDER
     1. Hero (video + tabs)
-    2. Local Experiences (carousel + mini calendar)
+    2. Explore + Local Experiences (carousel + mini calendar)
     3. Festivals & Events
     4. Videos
     5. Our Stories
@@ -66,6 +68,7 @@ export default function DashboardOverview() {
   return (
     <div className="font-body animate-in fade-in duration-500">
       <HeroVideoTabs />
+      <ExperiencesMosaic />
       <LocalExperiences />
       <FestivalsEvents />
       <VideosSection />

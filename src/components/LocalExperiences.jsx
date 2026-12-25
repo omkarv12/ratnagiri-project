@@ -80,7 +80,7 @@ export default function LocalExperiences() {
     "w-10 h-10 rounded-full bg-white ring-1 ring-slate-200 hover:ring-[#B4532A] text-slate-700 flex items-center justify-center";
 
   return (
-    <section id="experiences" className="font-body bg-[#fbf8f3] px-5 sm:px-10 lg:px-16 py-12">
+    <section id="experiences" className="font-body scroll-mt-24 bg-[#e2eeeb] px-5 sm:px-10 lg:px-16 py-12">
       <style>{`
         .xp-card { box-shadow: 0 10px 28px -14px rgba(15,23,42,.22); transition: transform .35s ease, box-shadow .35s ease; }
         .xp-card:hover { transform: translateY(-4px); }
@@ -92,10 +92,13 @@ export default function LocalExperiences() {
         }
       `}</style>
 
-      <div className="max-w-[1680px] mx-auto grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="max-w-[1280px] mx-auto grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
         <div className="mb-6 flex items-center justify-between gap-3">
-          <h2 className="font-display text-2xl sm:text-3xl text-slate-900">Local Experiences</h2>
+          <div>
+            <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[#12343b]">Local experience</h2>
+            <span aria-hidden="true" className="mt-3 block h-1 w-16 rounded-full bg-[#b4472e]" />
+          </div>
           <div className="flex gap-2">
             <button type="button" onClick={() => slide(-1)} aria-label="Previous experiences" className={arrow}>
               <ChevronLeft size={18} />

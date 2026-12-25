@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import * as ReactLeaflet from "react-leaflet";
 import L from "leaflet";
+import { useLocations } from "../context/LocationsContext";
 import {
   X, Route as RouteIcon, Clock, Plus, Check, Copy, Download, Map as MapIcon,
   Share2, Wand2, GripVertical, ChevronDown, ChevronUp, Undo2, AlertTriangle,
@@ -92,6 +93,21 @@ function fmtFee(fee) {
   return String(fee);
 }
 const numericFee = (fee) => (/^\d+(\.\d+)?$/.test(String(fee ?? "").trim()) ? Number(fee) : 0);
+
+// Homestay price per night. Change the field names here to match your database.
+function homestayPrice(h) {
+  const raw = h?.price_per_night ?? h?.price ?? h?.tariff;
+  const m = String(raw ?? "").replace(/,/g, "").match(/\d+(\.\d+)?/);
+  return m ? Number(m[0]) : null;
+}
+const stayCost = (p) => (p.type === "homestay" && p.price ? p.price * (p.nights || 1) : 0);
+const stayLabel = (p) => {
+  if (p.type !== "homestay") return null;
+  if (!p.price) return "Price not listed";
+  const n = p.nights || 1;
+  return `₹${p.price} x ${n} night${n > 1 ? "s" : ""} = ₹${stayCost(p).toLocaleString("en-IN")}`;
+};
+const totalStay = (days) => days.reduce((sum, d) => sum + d.rows.reduce((a, r) => a + stayCost(r.p), 0), 0);
 
 const escapeHtml = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -185,7 +201,7 @@ function buildShareUrl(trip) {
     t: trip.startTime,
     s: trip.stops.map((s) => [
       s.type, s.id, s.name, s.lat, s.lng, s.day, s.mins, s.note || "",
-      s.openTime || "", s.closeTime || "", s.fee ?? "", s.image || "",
+      s.openTime || "", s.closeTime || "", s.fee ?? "", s.image || "", s.nights || 1,
     ]),
   };
   const base = window.location.origin + window.location.pathname;
@@ -355,6 +371,7 @@ export let hasSharedTripOnLoad = false;
             lat: Number(a[3]),
             lng: Number(a[4]),
             day: a[5],
+            nights: Math.min(Math.max(Number(a[12]) || 1, 1), MAX_DAYS),
             mins: a[6],
             note: String(a[7] || "").slice(0, 80),
             openTime: a[8] || undefined,
@@ -471,9 +488,11 @@ function tripText(trip, days, url) {
     if (!real.length) return;
     if (trip.numDays > 1) lines.push(`\nDay ${d.day}`);
     real.forEach((r, i) => {
-      lines.push(`${i + 1}. ${fmtClock(r.arrive)} ${r.p.name}${r.p.note ? ` (${r.p.note})` : ""}`);
+      const stay = stayLabel(r.p);
+      lines.push(`${i + 1}. ${fmtClock(r.arrive)} ${r.p.name}${r.p.note ? ` (${r.p.note})` : ""}${stay ? ` - ${stay}` : ""}`);
     });
   });
+  if (totalStay(days)) lines.push(`\nHomestay cost: ₹${totalStay(days).toLocaleString("en-IN")}`);
   if (url) lines.push(`\nOpen this trip: ${url}`);
   return lines.join("\n");
 }
@@ -501,7 +520,7 @@ function downloadItineraryPdf(trip, days, url) {
             <td class="t">${fmtClock(r.arrive)}</td>
             <td class="img">${img ? `<img src="${escapeHtml(img)}" alt="" onerror="this.style.display='none'">` : ""}</td>
             <td><b>${escapeHtml(r.p.name)}</b>
-              <div class="sub">${isYou ? "Start" : `Stay ${fmtDur(r.p.mins || 60)}`}${r.legKm ? ` · ${fmtKm(r.legKm)} drive from previous` : ""}${fee ? ` · ${escapeHtml(fee)}` : ""}</div>
+              <div class="sub">${isYou ? "Start" : `Stay ${fmtDur(r.p.mins || 60)}`}${r.legKm ? ` · ${fmtKm(r.legKm)} drive from previous` : ""}${fee ? ` · ${escapeHtml(fee)}` : ""}${stayLabel(r.p) ? ` · ${escapeHtml(stayLabel(r.p))}` : ""}</div>
               ${r.p.note ? `<div class="note">Note: ${escapeHtml(r.p.note)}</div>` : ""}
               ${r.warnings.map((w) => `<div class="warn">! ${escapeHtml(w)}</div>`).join("")}
             </td>
@@ -539,7 +558,7 @@ function downloadItineraryPdf(trip, days, url) {
     <h1>${escapeHtml(trip.name)}</h1>
     <div class="date">${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}${
       totalFee ? ` · Entry fees about ₹${totalFee} per person` : ""
-    }</div>
+    }${totalStay(days) ? ` · Homestay cost about ₹${totalStay(days).toLocaleString("en-IN")}` : ""}</div>
     ${sections}
     <p class="foot">Open this trip online: <a href="${url}">${url.length > 90 ? "trip link" : url}</a></p>
     <p class="foot">Timings are estimates. Check opening hours before you go. Made with Ratnagiri Tourism.</p>
@@ -618,18 +637,26 @@ export default function TripPlanner({ userLocation }) {
 
   const useMe = !!(startFromMe && userLocation);
 
+  const { homestays } = useLocations();
+  const priceById = useMemo(
+    () => Object.fromEntries((homestays || []).map((h) => [String(h.id), homestayPrice(h)])),
+    [homestays]
+  );
+
   // points for each day (day 1 can start from the visitor's location)
   const dayPoints = useMemo(() => {
     const out = [];
     for (let d = 1; d <= trip.numDays; d++) {
-      const pts = stops.filter((s) => s.day === d).map((s) => ({ ...s }));
+      const pts = stops
+        .filter((s) => s.day === d)
+        .map((s) => (s.type === "homestay" ? { ...s, price: priceById[String(s.id)] } : { ...s }));
       if (d === 1 && useMe) {
         pts.unshift({ type: "you", id: "you", name: "Your location", lat: userLocation.lat, lng: userLocation.lng, day: 1 });
       }
       out.push(pts);
     }
     return out;
-  }, [stops, trip.numDays, useMe, userLocation]);
+  }, [stops, trip.numDays, useMe, userLocation, priceById]);
 
   // fetch one road route per day
   const sig = JSON.stringify(dayPoints.map((pts) => pts.map((p) => [p.lat, p.lng])));
@@ -665,6 +692,8 @@ export default function TripPlanner({ userLocation }) {
   const totalKm = days.reduce((s, d) => s + d.km, 0);
   const totalDriveMin = days.reduce((s, d) => s + d.travelMin, 0);
   const totalFee = stops.reduce((s, x) => s + numericFee(x.fee), 0);
+  const stayTotal = totalStay(days);
+  const unpriced = dayPoints.flat().filter((p) => p.type === "homestay" && !p.price).length;
   const warningCount = days.reduce((s, d) => s + d.rows.filter((r) => r.warnings.length).length, 0);
   const allExact = days.every((d) => d.rows.length < 2 || d.exact);
 
@@ -811,6 +840,16 @@ export default function TripPlanner({ userLocation }) {
         )}
         {!routing && routeError && (
           <p className="text-xs mt-1 opacity-90">Couldn't get exact road times, so these are estimates.</p>
+        )}
+        {stayTotal > 0 && (
+          <p className="mt-2 border-t border-white/30 pt-2 text-sm font-bold">
+            Homestay cost: ₹{stayTotal.toLocaleString("en-IN")}
+          </p>
+        )}
+        {unpriced > 0 && (
+          <p className="text-xs mt-1 opacity-90">
+            {unpriced} homestay{unpriced > 1 ? "s have" : " has"} no listed price, so not included.
+          </p>
         )}
       </div>
 
@@ -959,6 +998,7 @@ export default function TripPlanner({ userLocation }) {
                               <IndianRupee size={11} /> {fee}
                             </p>
                           )}
+                          {stayLabel(p) && <p className="text-xs text-emerald-700 mt-0.5">🛏️ {stayLabel(p)}</p>}
                           {r.warnings.map((w, i) => (
                             <p key={i} className="text-xs text-red-600 font-medium mt-0.5 flex items-start gap-1">
                               <AlertTriangle size={11} className="shrink-0 mt-0.5" /> {w}
@@ -1001,6 +1041,20 @@ export default function TripPlanner({ userLocation }) {
                                 ))}
                               </select>
                             </label>
+                            {p.type === "homestay" && (
+                              <label className="text-xs text-slate-600 flex-1 min-w-[110px]">
+                                Nights
+                                <select
+                                  value={p.nights || 1}
+                                  onChange={(e) => updateStop(k, { nights: Number(e.target.value) })}
+                                  className="mt-1 w-full border border-slate-300 rounded-lg p-1.5 text-xs bg-white"
+                                >
+                                  {Array.from({ length: MAX_DAYS }, (_, i) => (
+                                    <option key={i + 1} value={i + 1}>{i + 1}</option>
+                                  ))}
+                                </select>
+                              </label>
+                            )}
                             {trip.numDays > 1 && (
                               <label className="text-xs text-slate-600 flex-1 min-w-[110px]">
                                 Day

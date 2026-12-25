@@ -1,20 +1,14 @@
 import { useNavigate } from "react-router-dom";
-import { BookOpen, Footprints, Home, Map as MapIcon, MapPin, Users, UtensilsCrossed } from "lucide-react";
+import { BookOpen, Home, Map as MapIcon, MapPin } from "lucide-react";
 import StayImg from "../assets/Stay.jpg";
 import DestinationsImg from "../assets/Destinations.jpg";
-import CultureImg from "../assets/Community-interaction.jpg";
-import GuidesImg from "../assets/Guided-Walks.jpg";
-import FoodImg from "../assets/Kokani-Food.jpg";
 
-// EDIT: page links. Check that food, walks and community exist in your router.
+// Page links (see App.jsx)
 const ROUTES = {
   locations: "/about/geography/places",
   stay: "/experiences/discover-your-stay",
   map: "/map",
-  resources: "/transport-facilities", // src/pages/TransportFacilities.jsx
-  food: "/experiences/konkani-food",
-  walks: "/experiences/guided-walks",
-  community: "/experiences/community",
+  resources: "/resources/transport-facilities",
 };
 
 // First row
@@ -23,13 +17,6 @@ const ESSENTIALS = [
   { key: "stay", title: "Homestays", hint: "Stay with local families", icon: Home, image: StayImg },
   { key: "map", title: "Interactive map", hint: "Find places around you", icon: MapIcon },
   { key: "resources", title: "Local resources", hint: "Buses, drivers and ATMs", icon: BookOpen, image: "/bus-stands/chiplun-depot.jpg" },
-];
-
-// Second row. Add photos by importing them and setting `image`.
-const EXPERIENCES = [
-  { key: "food", title: "Kokani food", hint: "Home-style meals and local flavours", icon: UtensilsCrossed, image: FoodImg },
-  { key: "walks", title: "Guided walks", hint: "Explore with someone who knows the way", icon: Footprints, image: GuidesImg },
-  { key: "community", title: "Community interaction", hint: "Meet artisans, farmers and fishing families", icon: Users, image: CultureImg },
 ];
 
 function Card({ item, onClick }) {
@@ -83,7 +70,7 @@ export default function ExperiencesMosaic() {
   const navigate = useNavigate();
 
   return (
-    <section id="experiences" className="relative z-10 scroll-mt-24 bg-gradient-to-b from-[#f4f9f8] to-[#e2eeeb] px-5 py-20 lg:py-24 sm:px-10 lg:px-16">
+    <section id="explore" className="relative z-10 scroll-mt-24 bg-gradient-to-b from-[#f4f9f8] to-[#e2eeeb] px-5 py-20 lg:py-24 sm:px-10 lg:px-16">
       <div className="mx-auto flex max-w-[1280px] flex-col">
         <div className="mb-10">
           <h2 className="font-display text-4xl font-semibold text-[#12343b]">Explore</h2>
@@ -97,16 +84,6 @@ export default function ExperiencesMosaic() {
           })}
         </div>
 
-        <div className="mb-10 mt-20">
-          <h2 className="font-display text-4xl font-semibold text-[#12343b]">Local experience</h2>
-          <span aria-hidden="true" className="mt-3 block h-1 w-16 rounded-full bg-[#b4472e]" />
-        </div>
-
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
-          {EXPERIENCES.map((item) => (
-            <Card key={item.key} item={item} onClick={() => navigate(ROUTES[item.key])} />
-          ))}
-        </div>
       </div>
     </section>
   );
