@@ -11,6 +11,7 @@ import {
   PlusCircle,
   X,
 } from "lucide-react";
+import { useLocation } from "react-router-dom";
 import API_BASE_URL from "../config";
 
 /* ------------------------------------------------------------------
@@ -100,6 +101,17 @@ export default function EventsCalendar() {
   const formRef = useRef(null);
   const fileRef = useRef(null);
   const userPicked = useRef(false);
+
+  // Arrived via "Contribute" on the home page? Scroll to the form.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash !== "#contribute") return undefined;
+    const t = setTimeout(
+      () => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      150
+    );
+    return () => clearTimeout(t);
+  }, [hash]);
 
   // Load events for the visible month
   useEffect(() => {

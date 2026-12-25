@@ -38,7 +38,6 @@ import ExploreVillageDetail from "./pages/ExploreVillageDetail";
 import Itineraries from "./pages/Itineraries";
 import ItineraryDetail from "./pages/ItineraryDetail";
 import CircuitsPage from "./pages/CircuitsPage";
-import ExperiencePage from "./pages/ExperiencePage";
 
 // Nature & culture
 import NatureWalks from "./pages/NatureWalks";
@@ -119,18 +118,18 @@ export default function App() {
             {/* Experiences → Circuits */}
             <Route path="/experiences/circuits" element={<CircuitsPage />} />
             <Route path="/experiences/circuits/:slug" element={<CircuitsPage />} />
-            {/* Experiences → Local experiences */}
+            {/* Old local experience pages now live on the home page */}
             <Route
               path="/experiences/guided-walks"
-              element={<ExperiencePage category="guided-walks" />}
+              element={<Navigate to="/dashboard#experiences" replace />}
             />
             <Route
               path="/experiences/konkani-food"
-              element={<ExperiencePage category="konkani-food" />}
+              element={<Navigate to="/dashboard#experiences" replace />}
             />
             <Route
               path="/experiences/community-interaction"
-              element={<ExperiencePage category="community-interaction" />}
+              element={<Navigate to="/dashboard#experiences" replace />}
             />
             <Route path="/disclaimer" element={<Disclaimer />} />
             <Route path="/privacy-policy" element={<PrivacyPolicy />} />
