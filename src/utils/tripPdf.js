@@ -134,11 +134,17 @@ function mapsRoute(stops) {
    Photos
 ------------------------------------------------------------------- */
 
-// Adjust these field names if your API uses different ones
-const photoOf = (p) => {
-  const img = p?.image || p?.image_url || p?.imageUrl || p?.photo || p?.images?.[0];
-  return typeof img === "string" ? img : img?.url || img?.secure_url || "";
-};
+// Finds an image link in any field of a record, including arrays and nested objects
+const IMAGE_URL = /(\/image\/upload\/|\.(jpe?g|png|webp|avif)(\?|$))/i;
+function photoOf(value, depth = 0) {
+  if (typeof value === "string") return IMAGE_URL.test(value.trim()) ? value.trim() : "";
+  if (!value || typeof value !== "object" || depth > 3) return "";
+  for (const v of Object.values(value)) {
+    const found = photoOf(v, depth + 1);
+    if (found) return found;
+  }
+  return "";
+}
 
 // Returns a 3:2 centre-cropped JPEG data URL, or null so the PDF still builds
 async function loadPhoto(url) {
