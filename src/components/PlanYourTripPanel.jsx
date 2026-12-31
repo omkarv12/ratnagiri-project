@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Wand2, ChevronDown, ChevronUp, Route as RouteIcon, Download } from "lucide-react";
+import { useLocations } from "../context/LocationsContext";
 import PlanMyTrip from "./PlanMyTrip";
 import TripPlanner, { useTripPlanner } from "./TripPlanner";
 
@@ -15,6 +16,7 @@ import TripPlanner, { useTripPlanner } from "./TripPlanner";
 ================================================================== */
 export default function PlanYourTripPanel({ places = [], dataset = {}, userLocation, layout = "stacked" }) {
   const { stops } = useTripPlanner();
+  const ctx = useLocations();
   const split = layout === "split";
   const [wizardOpen, setWizardOpen] = useState(stops.length === 0);
   const [lastPlan, setLastPlan] = useState(null); // plan from the wizard (has cost, notes, etc.)
@@ -23,6 +25,16 @@ export default function PlanYourTripPanel({ places = [], dataset = {}, userLocat
   const [downloading, setDownloading] = useState(false);
   const [pdfError, setPdfError] = useState("");
   const tripRef = useRef(null);
+
+  // Use what the parent passed; fill any gaps from the locations context
+  const pick = (key) => (dataset[key]?.length ? dataset[key] : ctx[key] || []);
+  const pdfData = {
+    locations: pick("locations"),
+    homestays: pick("homestays"),
+    drivers: pick("drivers"),
+    busStops: pick("busStops"),
+    atms: pick("atms"),
+  };
 
   const handlePlanCreated = (plan, meta = {}) => {
     setLastPlan(plan);
@@ -39,11 +51,12 @@ export default function PlanYourTripPanel({ places = [], dataset = {}, userLocat
       const { downloadTripPdf } = await import("../utils/tripPdf");
       // Wizard cost is only valid while the stop list is unchanged.
       const planStillValid = lastPlan && lastPlan.stops.length === stops.length;
+      console.log("PDF data:", pdfData, "stops:", stops, "places:", places);
       await downloadTripPdf({
         name: planStillValid ? lastPlan.name : "My Ratnagiri Trip",
         stops,
         places,
-        dataset,
+        dataset: pdfData,
         people,
         days: planStillValid ? lastPlan.numDays : 1,
         startDate,
