@@ -71,7 +71,6 @@ export default function DashboardOverview() {
       <ExperiencesMosaic />
       <LocalExperiences />
       <FestivalsEvents />
-      <VideosSection />
       <StoriesSection />
       <SocialFeeds />
       <Footer />
