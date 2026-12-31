@@ -5,11 +5,14 @@
 // Same look as Medical Facilities and Police Stations (Fraunces + Plus Jakarta Sans, navy hero).
 
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Bus, Car, Search, MapPin, Phone, MessageCircle, Clock, Navigation,
   LocateFixed, Loader2, SearchX, RefreshCw, ExternalLink,
 } from "lucide-react";
 import { useLocations } from "../context/LocationsContext";
+import BusTimetable from "../components/BusTimetable";
+import { BUS_TIMETABLES } from "../data/busTimetables";
 
 /* Depot photos that already exist in /public/bus-stands (file extension per town) */
 const DEPOT_PHOTOS = { chiplun: "jpg", dapoli: "png", devrukh: "jpg", guhagar: "jpg", khed: "png", mandangad: "jpg", rajapur: "jpg" };
@@ -19,6 +22,9 @@ const depotPhoto = (stop) => {
   const key = Object.keys(DEPOT_PHOTOS).find((k) => text.includes(k));
   return key ? `/bus-stands/${key}-depot.${DEPOT_PHOTOS[key]}` : null;
 };
+
+// Stands with a typed-in timetable; the others keep the PDF link
+const timetableKey = (stop) => Object.keys(BUS_TIMETABLES).find((k) => String(stop.name).toLowerCase().includes(k));
 
 const known = (v) => v && String(v).trim() && !/^unknown$/i.test(String(v).trim());
 const hasCoords = (x) => Number.isFinite(Number(x.lat)) && Number.isFinite(Number(x.lng)) && x.lat !== null && x.lng !== null;
@@ -61,6 +67,8 @@ const ActionLink = ({ href, icon: Icon, children, solid }) => (
 function BusCard({ stop, km }) {
   const photo = depotPhoto(stop);
   const maps = directionsUrl(stop);
+  const rows = BUS_TIMETABLES[timetableKey(stop)];
+  const [open, setOpen] = useState(false);
   return (
     <article className="rt-card overflow-hidden rounded-2xl border border-slate-200 bg-white">
       {photo ? (
@@ -77,10 +85,29 @@ function BusCard({ stop, km }) {
           {km != null && <span className="text-xs font-semibold text-slate-500">{km.toFixed(1)} km away</span>}
         </div>
         <div className="mt-5 flex flex-wrap gap-2">
-          {stop.timetableLink && <ActionLink href={stop.timetableLink} icon={Clock} solid>Timetable</ActionLink>}
+          {rows ? (
+            <button
+              onClick={() => setOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#B4532A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#9c4522]"
+            >
+              <Clock size={15} /> Timetable
+            </button>
+          ) : (
+            stop.timetableLink && <ActionLink href={stop.timetableLink} icon={Clock} solid>Timetable</ActionLink>
+          )}
           {maps && <ActionLink href={maps} icon={Navigation}>Directions</ActionLink>}
         </div>
       </div>
+      {open &&
+        createPortal(
+          <BusTimetable
+            title={`Buses from ${stop.name}`}
+            rows={rows}
+            pdfUrl={stop.timetableLink}
+            onClose={() => setOpen(false)}
+          />,
+          document.body
+        )}
     </article>
   );
 }
