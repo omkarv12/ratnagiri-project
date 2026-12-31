@@ -131,6 +131,38 @@ function mapsRoute(stops) {
 }
 
 /* ------------------------------------------------------------------
+   Photos
+------------------------------------------------------------------- */
+
+// Adjust these field names if your API uses different ones
+const photoOf = (p) => {
+  const img = p?.image || p?.image_url || p?.imageUrl || p?.photo || p?.images?.[0];
+  return typeof img === "string" ? img : img?.url || img?.secure_url || "";
+};
+
+// Returns a 3:2 centre-cropped JPEG data URL, or null so the PDF still builds
+async function loadPhoto(url) {
+  if (!url) return null;
+  try {
+    const small = url.replace("/image/upload/", "/image/upload/c_fill,w_450,h_300,q_auto,f_jpg/");
+    const res = await fetch(small, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return null;
+    const bmp = await createImageBitmap(await res.blob());
+    const canvas = document.createElement("canvas");
+    canvas.width = 450;
+    canvas.height = 300;
+    const scale = Math.max(450 / bmp.width, 300 / bmp.height);
+    const w = bmp.width * scale;
+    const h = bmp.height * scale;
+    canvas.getContext("2d").drawImage(bmp, (450 - w) / 2, (300 - h) / 2, w, h);
+    bmp.close();
+    return canvas.toDataURL("image/jpeg", 0.8);
+  } catch {
+    return null;
+  }
+}
+
+/* ------------------------------------------------------------------
    Data layer: turns your raw records into one catalog the PDF can use.
    dataset = { locations, homestays, drivers, busStops, atms }
 ------------------------------------------------------------------- */
@@ -145,7 +177,7 @@ function buildCatalog(ds = {}) {
 
   (ds.locations || []).forEach((l) => {
     const o = {
-      type: "village", id: l.id, name: l.location_name,
+      type: "village", id: l.id, name: l.location_name, image: photoOf(l),
       lat: num(l.latitude), lng: num(l.longitude),
       category: l.category, village: l.village_name, taluka: l.taluka_name,
       description: l.description || l.about || l.short_description || l.details || l.highlights || "",
@@ -160,7 +192,7 @@ function buildCatalog(ds = {}) {
 
   (ds.homestays || []).forEach((h) => {
     const o = {
-      type: "homestay", id: h.id, name: h.name,
+      type: "homestay", id: h.id, name: h.name, image: photoOf(h),
       lat: num(h.latitude), lng: num(h.longitude),
       category: h.type, village: h.village, taluka: h.taluka,
       owner: h.owner, phone: h.phone, amenities: h.amenities,
@@ -663,9 +695,13 @@ const subhead = (doc, y, text, color = C.dark) => {
 };
 
 /* One detail card per place or stay.
-   c: { title, sub, badge, color, desc, meta[], links[{label,url}], url } */
+   c: { title, sub, badge, color, desc, meta[], links[{label,url}], url, photo } */
 function stopCard(doc, y, c) {
-  const x = M, w = W - 2 * M, pad = 5, inner = w - 2 * pad - 2;
+  const x = M, w = W - 2 * M, pad = 5;
+  const PW = 36, PH = 24;
+  const shift = c.photo ? PW + 4 : 0;
+  const tx = x + pad + 2 + shift;
+  const inner = w - 2 * pad - 2 - shift;
   doc.setFont("helvetica", "normal").setFontSize(8.5);
   const descL = c.desc ? doc.splitTextToSize(clean(c.desc), inner) : [];
   const metaL = c.meta.length ? doc.splitTextToSize(clean(c.meta.join("   |   ")), inner) : [];
@@ -673,38 +709,40 @@ function stopCard(doc, y, c) {
   if (descL.length) cur += 5 + (descL.length - 1) * 4;
   if (metaL.length) cur += 5.5 + (metaL.length - 1) * 4;
   if (c.links.length) cur += 7;
-  const h = cur + 3.5;
+  const h = Math.max(cur + 3.5, c.photo ? PH + 8 : 0);
 
   y = ensureSpace(doc, y, h + 4);
   doc.setFillColor(255).setDrawColor(...C.line).setLineWidth(0.25).roundedRect(x, y, w, h, 2.5, 2.5, "FD");
   doc.setFillColor(...c.color).roundedRect(x, y, 2.4, h, 1.2, 1.2, "F");
 
+  if (c.photo) doc.addImage(c.photo, "JPEG", x + pad + 2, y + 4, PW, PH);
+
   doc.setFont("helvetica", "bold").setFontSize(10.5).setTextColor(...C.ink);
-  const title = clean(truncate(c.title, 44));
-  doc.text(title, x + pad + 2, y + 6.5);
-  if (c.url) doc.link(x + pad + 2, y + 2.5, doc.getTextWidth(title), 5, { url: c.url });
+  const title = clean(truncate(c.title, c.photo ? 36 : 44));
+  doc.text(title, tx, y + 6.5);
+  if (c.url) doc.link(tx, y + 2.5, doc.getTextWidth(title), 5, { url: c.url });
   const pw = pillW(doc, c.badge);
   pill(doc, x + w - pad - pw, y + 3, c.badge, c.color);
 
   doc.setFont("helvetica", "normal").setFontSize(8).setTextColor(...C.mid);
-  doc.text(clean(truncate(c.sub, 90)), x + pad + 2, y + 11.5);
+  doc.text(clean(truncate(c.sub, c.photo ? 75 : 90)), tx, y + 11.5);
 
   let ty = y + 11.5;
   if (descL.length) {
     ty += 5;
     doc.setFont("helvetica", "normal").setFontSize(8.5).setTextColor(...C.dark);
-    doc.text(descL, x + pad + 2, ty);
+    doc.text(descL, tx, ty);
     ty += (descL.length - 1) * 4;
   }
   if (metaL.length) {
     ty += 5.5;
     doc.setFont("helvetica", "bold").setFontSize(8).setTextColor(...C.brandDark);
-    doc.text(metaL, x + pad + 2, ty);
+    doc.text(metaL, tx, ty);
     ty += (metaL.length - 1) * 4;
   }
   if (c.links.length) {
     ty += 6;
-    let lx = x + pad + 2;
+    let lx = tx;
     doc.setFont("helvetica", "bold").setFontSize(8).setTextColor(...C.blue);
     c.links.forEach((l) => {
       doc.textWithLink(`${clean(l.label)} >`, lx, ty, { url: l.url });
@@ -1233,6 +1271,11 @@ export async function downloadTripPdf(opts) {
   const atmLine = (c) => (!catalog.atms.length ? null : c?.atm ? `Nearest ATM: ${c.atm.km.toFixed(1)} km (${clean(c.atm.item.bank || c.atm.item.name)})` : "No ATM listed nearby");
   const hospLine = (c) => (c?.hosp ? `Hospital: ${c.hosp.km.toFixed(1)} km` : c?.hospTaluka ? `Hospital: ${clean(c.hospTaluka.name)}` : null);
 
+  // load all card photos together before drawing
+  const photos = new Map(
+    await Promise.all([...placeStops, ...stayStops].map(async (s) => [s, await loadPhoto(photoOf(s))]))
+  );
+
   doc.addPage();
   y = sectionTitle(doc, "Places and stays", 22, "What each stop is, what it costs, and the nearest cash and medical help.");
 
@@ -1246,6 +1289,7 @@ export async function downloadTripPdf(opts) {
       const hours = s.openTime && s.closeTime ? `Open ${s.openTime} to ${s.closeTime}` : null;
       y = stopCard(doc, y, {
         title: s.name,
+        photo: photos.get(s),
         sub: [[s.village, s.taluka].filter(Boolean).join(", "), `Day ${dp.day}, stop ${i + 1}`].filter(Boolean).join("  |  "),
         badge: s.category ? truncate(s.category.replace(" Tourism", ""), 22) : "Place",
         color: DAY_COLORS[(dp.day - 1) % DAY_COLORS.length],
@@ -1269,6 +1313,7 @@ export async function downloadTripPdf(opts) {
       if (hasXY(s)) links.push({ label: "Directions", url: mapsDir(s) });
       y = stopCard(doc, y, {
         title: s.name,
+        photo: photos.get(s),
         sub: [[s.village, s.taluka].filter(Boolean).join(", "), `Night of Day ${s.day}`].filter(Boolean).join("  |  "),
         badge: s.category ? truncate(String(s.category), 22) : "Homestay",
         color: C.blue,
